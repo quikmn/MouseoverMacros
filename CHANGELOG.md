@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.6 (2026-12-03)
 - Search the macro list for a spell, like "mending", and its mouseover macro shows up even when it isn't made yet: one click makes it (in an account slot when your character macros are full) and opens it, Put on bar makes it and puts it in your hand.
 
 ## v0.4.5 (2026-12-03)
