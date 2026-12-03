@@ -628,9 +628,9 @@ local function BuildEditor(stack)
     local put = UI.Button(iconRow, "Put on bar", Grab, 100)
     put:SetPoint("LEFT", 36, 0)
     UI.Tooltip(put, "Put on bar", "Puts the macro on your cursor: click an action bar slot to drop it there.")
-    local change = UI.Button(iconRow, "Change icon", function() ed.picking = not ed.picking; stack:RefreshAll() end, 110)
+    local change = UI.Button(iconRow, "Change icon", function() ed.picking = not ed.picking; stack:RefreshAll() end, 104)
     change:SetPoint("LEFT", put, "RIGHT", 8, 0)
-    local dyn = UI.Button(iconRow, "Icon from the spell", function() ed.icon = QM; stack:RefreshAll() end, 150)
+    local dyn = UI.Button(iconRow, "Icon from the spell", function() ed.icon = QM; stack:RefreshAll() end, 140)
     dyn:SetPoint("LEFT", change, "RIGHT", 8, 0)
     UI.Tooltip(dyn, "Icon from the spell", "The question mark icon: with #showtooltip on the first line, the button shows the icon of the spell it casts.")
     function iconRow:Refresh()
@@ -770,11 +770,11 @@ local function BuildEditor(stack)
     for _, row in ipairs(rows) do row.search = false; UI.ButtonRow(stack, row) end
 
     local saveRow = UI.ButtonRow(stack, {
-        { label = "Save", width = 90, style = "accent", onClick = function() if not ed.pending then ns.EditorSave() end end },
-        { label = "Undo", width = 80, onClick = function() Revert() end, desc = "Puts back what was last saved." },
+        { label = "Save", width = 84, style = "accent", onClick = function() if not ed.pending then ns.EditorSave() end end },
+        { label = "Undo", width = 74, onClick = function() Revert() end, desc = "Puts back what was last saved." },
         { label = "Save as copy", width = 120, onClick = function() if not ed.pending and ed.ref then ns.EditorSave(true) end end },
         -- one click: it goes to the bin under Backups, and Undo on the list (or /mom undo) puts it back
-        { label = "Delete", width = 90, style = "danger", onClick = function()
+        { label = "Delete", width = 84, style = "danger", onClick = function()
             if not ed.ref then return end
             local id = "del:" .. RefId(ed.ref)
             if pending[id] then CancelLater(id) return end
@@ -910,10 +910,12 @@ app:Section("macros", "Macros", function(holder, _, s)
     line:SetPoint("TOPLEFT", LEFT_W + 24, -16)
     line:SetPoint("BOTTOMLEFT", LEFT_W + 24, 16)
 
-    local rightW = panelW - (LEFT_W + 32) - 8
+    -- the editor stops short of the window's close button (top right), so the X never sits on its card
+    local CLOSE_GAP = 28
+    local rightW = panelW - (LEFT_W + 32) - CLOSE_GAP
     local right = CreateFrame("Frame", nil, holder)
     right:SetPoint("TOPLEFT", LEFT_W + 32, -16)
-    right:SetPoint("BOTTOMRIGHT", -8, 16)
+    right:SetPoint("BOTTOMRIGHT", -CLOSE_GAP, 16)
     local rightScroll = UI.ScrollPage(right)
     local rw = rightW - 18
     rightScroll.child:SetWidth(rw)
