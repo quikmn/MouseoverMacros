@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.5 (2026-12-03)
 - Druids: Wrath and Starfire are part of the mouseover set by default now (mouseover enemy, else your target). A druid set up already gets them on the next login.
 
 ## v0.4.4 (2026-12-03)
