@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.4 (2026-12-03)
 - Macros page: the editor stops short of the window's close button, so the X in the top right corner no longer sits on top of it.
 
 ## v0.4.3 (2026-12-03)
