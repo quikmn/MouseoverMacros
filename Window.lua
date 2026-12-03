@@ -519,9 +519,35 @@ local function MacroItems()
     local chars, accts = {}, {}
     for _, r in ipairs(out) do if r.scope == "account" then accts[#accts + 1] = r else chars[#chars + 1] = r end end
     for _, r in ipairs(accts) do chars[#chars + 1] = r end
+    -- searching: spells of yours with a mouseover macro that isn't made yet show too, one click makes it
+    if #terms > 0 then
+        for _, e in ipairs(ns.Entries()) do
+            if e.known and not e.index then
+                local hay = (e.spell .. " " .. e.key):lower()
+                local ok = true
+                for _, w in ipairs(terms) do if not hay:find(w, 1, true) then ok = false break end end
+                if ok then chars[#chars + 1] = { suggest = e, name = e.spell, readable = e.spell, body = e.body } end
+            end
+        end
+    end
     return chars
 end
 ns.MacroItems = MacroItems
+
+-- Make a not-yet-made mouseover macro from the list (a character slot, else an account one), then open it.
+local function MakeSuggested(e, thenPickUp)
+    local r, name = ns.Install(e)
+    if r == "combat" then InCombat() return end
+    if r == "full" then app:Print("|cffff6060no free macro slot|r for " .. e.spell .. ": delete one first.") return end
+    if ns.macroList then ns.macroList:Refresh() end
+    local ref
+    for _, x in ipairs(ns.List(nil)) do if x.name == name then ref = x break end end
+    if ref then
+        ns.Edit(ref)
+        if thenPickUp then PickUp(ref) end
+    end
+    app:Print(("made a mouseover macro for %s (%s)."):format(e.spell, tostring(name)))
+end
 
 local function Selected()
     local out = {}
@@ -972,25 +998,33 @@ app:Section("macros", "Macros", function(holder, _, s)
         items = MacroItems,
         rowHeight = 40,
         empty = "No macros yet. \"New mouseover macro\" makes one for your spells in a few clicks.",
-        icon = function(r) return MacroIcon(r) end,
+        icon = function(r) return r.suggest and (ns.SpellIcon(r.suggest.spell) or QM) or MacroIcon(r) end,
         title = function(r) return Esc(r.readable or r.name) end,
         detail = function(r)
+            if r.suggest then return "|cff62cf88not made yet: click to make the mouseover macro|r" end
             local p = pending["del:" .. RefId(r)] or pending["move:" .. RefId(r)]
             if p then return "|cffffd27f" .. p.text .. "...|r" end
             local where = r.scope == "account" and "|cffe6c36aaccount|r" or "|cff6fb6ffcharacter|r"
             return where .. "|cff8d94a3" .. (r.readable and ("  " .. Esc(r.name)) or "") .. (r.ours and "  /mom" or "") .. "|r"
         end,
         tooltip = function(r)
+            if r.suggest then
+                local t = { r.suggest.spell .. " (mouseover)", " " }
+                for l in (r.body or ""):gmatch("[^\n]+") do t[#t + 1] = Esc(l) end
+                t[#t + 1] = " "
+                t[#t + 1] = "|cff8d94a3Click to make it (a character slot, else an account one).|r"
+                return t
+            end
             local t = { r.name, ns.Cost(r), " " }
             for l in (r.body or ""):gmatch("[^\n]+") do t[#t + 1] = Esc(l) end
             t[#t + 1] = " "
             t[#t + 1] = "|cff8d94a3Click to edit; drag onto an action bar.|r"
             return PickUpTip(t)
         end,
-        onClick = function(r) ns.Edit(r) end,
-        drag = function(r) PickUp(r) end,
+        onClick = function(r) if r.suggest then MakeSuggested(r.suggest) else ns.Edit(r) end end,
+        drag = function(r) if not r.suggest then PickUp(r) end end,
         buttons = {
-            { label = "Put on bar", width = PUT_W, onClick = function(r) PickUp(r) end },
+            { label = "Put on bar", width = PUT_W, onClick = function(r) if r.suggest then MakeSuggested(r.suggest, true) else PickUp(r) end end },
         },
     })
     -- the tick box left of the icon, and the open macro lit
@@ -1012,7 +1046,10 @@ app:Section("macros", "Macros", function(holder, _, s)
                 r:HookScript("OnLeave", function(self) if self.item and SameAsEditor(self.item) then self.bg:SetVertexColor(unpack(T.accentDim)) end end)
             end
             local it = r.item
-            if it then
+            r.tick:SetShown(not (it and it.suggest))
+            if it and it.suggest then
+                r.bg:SetVertexColor(unpack(T.surface))
+            elseif it then
                 r.tick:SetOn(selected[RefId(it)])
                 r.bg:SetVertexColor(unpack(SameAsEditor(it) and T.accentDim or T.surface))
             end

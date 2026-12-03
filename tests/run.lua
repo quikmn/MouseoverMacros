@@ -544,6 +544,24 @@ step("a new macro: a character slot, else an account one (and says why); both fu
 	ns.DeleteGame(named("AccOne"))
 end)
 
+step("search finds a mouseover macro that isn't made yet; one click makes it", function()
+	ns.app:Open()
+	local want
+	for _, e in ipairs(ns.Entries()) do if e.known and not e.index then want = e break end end
+	check(want, "a known spell without a macro to test with")
+	searchFor(want.spell)
+	local r = rowFor(function(it) return it.suggest and it.suggest.key == want.key end, ns.macroList)
+	check(r, "no 'not made yet' row for " .. want.spell)
+	check(not r.tick:IsShown(), "a suggestion has no tick box")
+	r:GetScript("OnClick")(r, "LeftButton")
+	check(entry(want.key).index, want.spell .. " not made")
+	check(not rowFor(function(it) return it.suggest and it.suggest.key == want.key end, ns.macroList), "still offered after making it")
+	searchFor("")
+	ns.app:Close()
+	ns.DeleteGame(entry(want.key).index and ns.Fresh({ kind = "game", scope = "account", name = entry(want.key).macro })
+		or ns.Fresh({ kind = "game", scope = "char", name = entry(want.key).macro }))
+end)
+
 step("move to account / character respects the slot limits; ours keeps its record", function()
 	local heal = ns.Fresh({ kind = "game", scope = "char", name = "MyHeal" })
 	check(heal and heal.ours and heal.scope == "char", "heal is a character macro of ours")

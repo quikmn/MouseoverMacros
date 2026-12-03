@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Search the macro list for a spell, like "mending", and its mouseover macro shows up even when it isn't made yet: one click makes it (in an account slot when your character macros are full) and opens it, Put on bar makes it and puts it in your hand.
+
 ## v0.4.5 (2026-12-03)
 - Druids: Wrath and Starfire are part of the mouseover set by default now (mouseover enemy, else your target). A druid set up already gets them on the next login.
 
