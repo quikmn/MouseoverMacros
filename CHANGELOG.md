@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Druids: Wrath and Starfire are part of the mouseover set by default now (mouseover enemy, else your target). A druid set up already gets them on the next login.
+
 ## v0.4.4 (2026-12-03)
 - Macros page: the editor stops short of the window's close button, so the X in the top right corner no longer sits on top of it.
 

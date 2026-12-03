@@ -205,8 +205,8 @@ ns.MACROS = {
         { "fcharge", "Feral Charge", "harm", id = 1238122, on = true, why = "talent: charge / interrupt" },
         { "bash",    "Bash", "harm", id = 5211, on = true, why = "stun / interrupt" },
         { "soothean", "Soothe Animal", "harm", id = 2908, on = false, why = "pull past a beast" },
-        { "wrath",   "Wrath", "harm", id = 5176, on = false, why = "damage; usually your target" },
-        { "starfire", "Starfire", "harm", id = 2912, on = false, why = "damage; usually your target" },
+        { "wrath",   "Wrath", "harm", id = 5176, on = true, why = "damage: nuke the mouseover, else your target" },
+        { "starfire", "Starfire", "harm", id = 2912, on = true, why = "damage: nuke the mouseover, else your target" },
     },
 }
 
