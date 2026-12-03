@@ -527,6 +527,35 @@ local function SetUpBefore()
     return false
 end
 
+-- The class a macro key belongs to (a class set's key, or a class template's "t:<id>"); nil for shared keys.
+local function KeyClass(key)
+    for class, set in pairs(ns.MACROS) do
+        for _, m in ipairs(set) do if m[1] == key then return class end end
+    end
+    local id = type(key) == "string" and key:match("^t:(.+)$")
+    for _, t in ipairs(id and ns.TEMPLATES or {}) do
+        if t.id == id then return t.class end
+    end
+end
+ns.KeyClass = KeyClass
+
+-- /mom's character data from another character (a WTF folder copied onto a new character) holds that
+-- class's macro records, which made this one count as "set up before" and get nothing. Drop the other
+-- class's records and set this character up like a first login.
+function ns.CheckClass()
+    local class = Class()
+    if not cdb or not class or cdb.class == class then return end
+    local foreign = false
+    for _, t in ipairs({ cdb.owned, cdb.made, cdb.deleted }) do
+        for key in pairs(t) do
+            local kc = KeyClass(key)
+            if kc and kc ~= class then t[key] = nil; foreign = true end
+        end
+    end
+    if foreign and cdb.auto == false then cdb.auto, cdb.copied = nil, true end
+    cdb.class = class
+end
+
 -- The macros automatic set-up would make now.
 function ns.AutoCandidates()
     local out = {}
@@ -550,6 +579,7 @@ end
 function ns.AutoSetup(first)
     if not db or not cdb or db.autoSetup == false or not ns.MACROS[Class()] then return end
     if first then
+        ns.CheckClass()
         if cdb.auto ~= nil then return end
     elseif cdb.auto ~= true then
         return
@@ -559,8 +589,9 @@ function ns.AutoSetup(first)
         return
     end
     if first then
-        if SetUpBefore() then cdb.auto = false return end
-        cdb.auto = true
+        -- copied from another class: whatever this class has is from /mom's window, not a set-up; make the set
+        if not cdb.copied and SetUpBefore() then cdb.auto = false return end
+        cdb.copied, cdb.auto = nil, true
     end
     local made, left = {}, {}
     for _, e in ipairs(ns.AutoCandidates()) do

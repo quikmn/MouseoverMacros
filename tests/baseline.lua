@@ -280,6 +280,33 @@ CASES.alreadysetup = function()
 	end)
 end
 
+CASES.copiedfromotherclass = function()
+	load()
+	MOCK.class = "DRUID"
+	-- a priest's /mom data copied onto a new druid, plus one druid macro made by hand in /mom
+	macros.char[#macros.char + 1] = { name = "_mom1199", icon = 1, body = "#showtooltip Healing Touch\n/cast [@mouseover,help,nodead][help,nodead] Healing Touch\n#mom htouch" }
+	MouseoverMacrosCharDB = { auto = false,
+		owned = { renew = { name = "_mom0001", scope = "char", created = 1 }, ["t:pifun"] = { name = "_mom0002", scope = "char", created = 1 },
+			htouch = { name = "_mom1199", scope = "char", created = 2 } },
+		made = { renew = true }, deleted = { smite = true } }
+	know("htouch", "rejuv", "regrowth", "motw", "thorns", "mfire", "roots", "growl")
+	MOCK.log = {}
+	login()
+	local cdb = MouseoverMacrosCharDB
+	step("another class's copied data: dropped, and the druid gets its set", function()
+		check(cdb.owned.renew == nil and cdb.owned["t:pifun"] == nil and cdb.made.renew == nil and cdb.deleted.smite == nil, "priest records kept")
+		check(cdb.owned.htouch and cdb.owned.htouch.name == "_mom1199", "the druid's own macro record lost")
+		check(cdb.class == "DRUID" and cdb.auto == true and cdb.copied == nil, "state " .. tostring(cdb.auto))
+		check(ourChar() == 8, "made " .. ourChar())
+		check(chat("made 7 mouseover macros for your Druid") == 1, table.concat(MOCK.log, " | "))
+	end)
+	step("a second login leaves it alone", function()
+		local before = calls.create
+		ns.AutoSetup(true)
+		check(calls.create == before, "made more")
+	end)
+end
+
 CASES.autooff = function()
 	load()
 	MouseoverMacrosDB = { autoSetup = false }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Macros page: two clear buttons, New character macro and New account macro. Each macro in the list says in colour whether it is a character (blue) or account (gold) macro, and the list shows this character's macros first, then the account's.
+- A character whose /mom data came from a character of another class (a copied WTF folder) now gets its own class's mouseover macros on login, instead of being treated as already set up.
+
 ## v0.4.2 (2026-11-27)
 - Whichever window you click now comes to the front.
 

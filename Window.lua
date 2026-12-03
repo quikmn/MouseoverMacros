@@ -515,7 +515,11 @@ local function MacroItems()
         end
         if ok then out[#out + 1] = r end
     end
-    return out
+    -- this character's macros first, then the account's, each in the game's order
+    local chars, accts = {}, {}
+    for _, r in ipairs(out) do if r.scope == "account" then accts[#accts + 1] = r else chars[#chars + 1] = r end end
+    for _, r in ipairs(accts) do chars[#chars + 1] = r end
+    return chars
 end
 ns.MacroItems = MacroItems
 
@@ -917,8 +921,14 @@ app:Section("macros", "Macros", function(holder, _, s)
 
     -- left: New, the slots, the search, the list
     UI.ButtonRow(ls, {
-        { label = "New macro", width = 120, onClick = function() ns.EditNew() end, desc = "An empty macro in the editor." },
-        { label = "New mouseover macro", width = 144, onClick = function() app:ShowSection("builder") end,
+        { label = "New character macro", width = 150, onClick = function() ns.EditNew("char") end,
+            desc = "An empty macro in the editor. Saved as a character macro: only this character has it." },
+        { label = "New account macro", width = 140, onClick = function() ns.EditNew("account") end,
+            desc = "An empty macro in the editor. Saved as an account macro: every character on this account has it." },
+        search = false,
+    })
+    UI.ButtonRow(ls, {
+        { label = "New mouseover macro", width = 150, onClick = function() app:ShowSection("builder") end,
             desc = "Pick a spell for a friend and one for an enemy: the builder writes the macro for you." },
         search = false,
     })
@@ -965,7 +975,8 @@ app:Section("macros", "Macros", function(holder, _, s)
         detail = function(r)
             local p = pending["del:" .. RefId(r)] or pending["move:" .. RefId(r)]
             if p then return "|cffffd27f" .. p.text .. "...|r" end
-            return "|cff8d94a3" .. (r.readable and (Esc(r.name) .. "  ") or "") .. ScopeWord(r.scope) .. (r.ours and "  /mom" or "") .. "|r"
+            local where = r.scope == "account" and "|cffe6c36aaccount|r" or "|cff6fb6ffcharacter|r"
+            return where .. "|cff8d94a3" .. (r.readable and ("  " .. Esc(r.name)) or "") .. (r.ours and "  /mom" or "") .. "|r"
         end,
         tooltip = function(r)
             local t = { r.name, ns.Cost(r), " " }
@@ -1019,7 +1030,9 @@ app:Section("macros", "Macros", function(holder, _, s)
         end,
     })
     ns.deleteSelected = delRow.buttons[1]
-    UI.Note(ls, "|cff8d94a3Drag a row onto an action bar, or Put on bar.|r")
+    UI.Note(ls, "|cff8d94a3This is your macro list: every |cff6fb6ffcharacter|r|cff8d94a3 and |cffe6c36aaccount|r|cff8d94a3 macro, "
+        .. "Blizzard's too. Click one to edit it on the right (Stored as moves it between the two); drag a row onto an "
+        .. "action bar, or Put on bar.|r")
 
     -- right: the editor
     BuildEditor(es)
