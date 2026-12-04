@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.7 (2026-12-04)
 - The macro check no longer warns about "null" in a /castsequence, the usual way to make a sequence stop after its first spell (like Hunter's Mark once per target).
 
 ## v0.4.6 (2026-12-03)
