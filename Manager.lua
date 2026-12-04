@@ -485,7 +485,8 @@ function ns.CheckLines(body, limit)
                 end
                 for _, a in ipairs(names) do
                     a = Trim((a:gsub("^%s*!", "")):gsub("^%s+", ""))
-                    if a ~= "" and not a:match("^%d") and not a:match("^item:") then
+                    -- "null" ends a /castsequence on purpose (a step that never casts), so it is not a typo
+                    if a ~= "" and not a:match("^%d") and not a:match("^item:") and not (kind == "seq" and a:lower() == "null") then
                         if not SpellKnown(a) and not ItemKnown(a) then
                             out[#out + 1] = { line = n, text = ('"%s" is not a spell you know or an item the game has seen'):format(a) }
                         end

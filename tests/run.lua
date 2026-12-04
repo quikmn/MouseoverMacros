@@ -637,6 +637,8 @@ step("line check: unknown spells, #showtooltip placement, slots and sequences", 
 	check(#p == 3, "problems:\n" .. s)
 	check(s:find('3:"Renwe"', 1, true) and s:find("4:#showtooltip only", 1, true) and s:find('7:"Smiite"', 1, true), s)
 	check(#ns.CheckLines(("x"):rep(300), 255) == 1, "length")
+	check(#ns.CheckLines("/castsequence reset=target Renew, null") == 0, "null ends a sequence")
+	check(#ns.CheckLines("/cast null") == 1, "null outside a sequence is still flagged")
 	-- the editor's live check
 	ns.EditNew()
 	ns.ed.name, ns.ed.body = "Check", "#showtooltip\n/cast Renwe"

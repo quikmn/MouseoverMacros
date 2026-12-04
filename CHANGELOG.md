@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The macro check no longer warns about "null" in a /castsequence, the usual way to make a sequence stop after its first spell (like Hunter's Mark once per target).
+
 ## v0.4.6 (2026-12-03)
 - Search the macro list for a spell, like "mending", and its mouseover macro shows up even when it isn't made yet: one click makes it (in an account slot when your character macros are full) and opens it, Put on bar makes it and puts it in your hand.
 
