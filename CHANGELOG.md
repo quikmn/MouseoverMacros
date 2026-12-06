@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the macro line in bar tooltips (and /mom edit on a hovered button) didn't find macros that cast a spell.
+- Restart the game if you haven't since 0.4.9.
+
 ## v0.4.9 (2026-12-06)
 
 - From your bars to the editor: hover a macro on an action bar and its tooltip says which macro it is and what it casts. Type /mom edit while the mouse is still on it, or press your "Edit the macro under the mouse" key (Key Bindings > EverlookDB Macros), and the editor opens on that macro.

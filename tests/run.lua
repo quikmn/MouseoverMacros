@@ -33,7 +33,8 @@ end
 local edits = 0
 -- Action bars: MOCK.actions[slot] = { kind, id }; the frame under the mouse: MOCK.focus
 MOCK.actions = {}
-GetActionInfo = function(slot) local a = MOCK.actions[slot]; if a then return a[1], a[2] end end
+GetActionInfo = function(slot) local a = MOCK.actions[slot]; if a then return a[1], a[2], a[3] end end
+GetActionText = function(slot) local a = MOCK.actions[slot]; return a and a.text or nil end
 GetMouseFoci = function() return { MOCK.focus } end
 GameTooltip.SetAction = function(self, slot) self.lines = {} end
 GameTooltip.AddLine = function(self, text) self.lines = self.lines or {}; self.lines[#self.lines + 1] = text end
@@ -1658,7 +1659,11 @@ step("from a macro on the bars to the editor: tooltip line, /mom edit while hove
 	ns.app:Close()
 	local idx = GetMacroIndexByName("smite")
 	check(idx > 0, "a macro to put on a bar")
-	MOCK.actions = { [5] = { "macro", idx }, [6] = { "spell", 585 } }
+	-- this client gives a macro that casts a spell as its spell ID (subType "spell"): found by its name instead
+	MOCK.actions = { [5] = { "macro", 585, "spell", text = "smite" }, [6] = { "spell", 585 }, [8] = { "macro", idx } }
+	check(ns.MacroAtSlot(8) and ns.MacroAtSlot(8).name == "smite", "a macro index without a name still works")
+	MOCK.actions[9] = { "macro", 585, "spell" }
+	check(ns.MacroAtSlot(9) == nil, "a spell ID is never taken for a macro index")
 	-- the game's button (.action), a bar addon's (attribute / LibActionButton), and a part of a button
 	local btn = CreateFrame("Button"); btn.action = 5
 	check(ns.ActionSlotOf(btn) == 5, "the game's button")

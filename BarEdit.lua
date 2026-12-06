@@ -26,13 +26,22 @@ function ns.ActionSlotOf(frame)
 	if slot and slot > 0 then return slot end
 end
 
--- The macro in an action slot, as a game ref (ns.GameRef), or nil.
+-- The macro in an action slot, as a game ref (ns.GameRef), or nil. For a macro that casts a spell the client gives
+-- the spell's ID, not the macro's index (subType "spell"), so the macro is found by the name the slot shows.
 function ns.MacroAtSlot(slot)
 	if not slot or type(GetActionInfo) ~= "function" then return nil end
-	local ok, kind, id = pcall(GetActionInfo, slot)
+	local ok, kind, id, subType = pcall(GetActionInfo, slot)
 	if not ok or kind ~= "macro" then return nil end
+	if type(GetActionText) == "function" and type(GetMacroIndexByName) == "function" then
+		local got, name = pcall(GetActionText, slot)
+		if got and type(name) == "string" and name ~= "" then
+			local idx = tonumber(GetMacroIndexByName(name))
+			if idx and idx > 0 then return ns.GameRef(idx) end
+		end
+	end
 	id = tonumber(id)
-	return id and id > 0 and ns.GameRef(id) or nil
+	if subType == "spell" or not id or id <= 0 then return nil end
+	return ns.GameRef(id)
 end
 
 -- The macro on the bar button under the mouse (the button itself or a part of it, a few levels up), or nil.
