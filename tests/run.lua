@@ -31,6 +31,12 @@ local function all()
 	return t
 end
 local edits = 0
+-- Action bars: MOCK.actions[slot] = { kind, id }; the frame under the mouse: MOCK.focus
+MOCK.actions = {}
+GetActionInfo = function(slot) local a = MOCK.actions[slot]; if a then return a[1], a[2] end end
+GetMouseFoci = function() return { MOCK.focus } end
+GameTooltip.SetAction = function(self, slot) self.lines = {} end
+GameTooltip.AddLine = function(self, text) self.lines = self.lines or {}; self.lines[#self.lines + 1] = text end
 GetNumMacros = function() return #macros.account, #macros.char end
 GetMacroIndexByName = function(name) for i, m in pairs(all()) do if m.name == name then return i end end return 0 end
 GetMacroInfo = function(i) local m = all()[i]; if m then return m.name, m.icon, m.body end end
@@ -1451,7 +1457,7 @@ step("ring: the Ring page and /mom ring edit it (drop, sub-ring, reorder, reset)
 end)
 
 step("never touches other windows (UIPanelWindows, Show/HideUIPanel, UISpecialFrames, closing windows)", function()
-	for _, file in ipairs({ "RingData.lua", "Ring.lua", "RingPage.lua", "Window.lua", "Manager.lua", "MouseoverMacros.lua" }) do
+	for _, file in ipairs({ "RingData.lua", "Ring.lua", "RingPage.lua", "Window.lua", "Manager.lua", "MouseoverMacros.lua", "BarEdit.lua" }) do
 		local src = assert(io.open(ROOT .. "/" .. file)):read("*a")
 		for _, bad in ipairs({ "UIPanelWindows", "ShowUIPanel", "HideUIPanel", "UISpecialFrames", "CloseAllWindows", "CloseSpecialWindows", "CloseWindows" }) do
 			check(not src:find(bad, 1, true), file .. " uses " .. bad)
@@ -1648,13 +1654,52 @@ step("a set macro deleted in /mom: Create / update all leaves it out; Undo or Cr
 	SlashCmdList.MOUSEOVERMACROS("create renew")
 	check(entry("renew").status == "ok" and not entry("renew").deleted, "Create did not make it again")
 end)
+step("from a macro on the bars to the editor: tooltip line, /mom edit while hovering, the key binding", function()
+	ns.app:Close()
+	local idx = GetMacroIndexByName("smite")
+	check(idx > 0, "a macro to put on a bar")
+	MOCK.actions = { [5] = { "macro", idx }, [6] = { "spell", 585 } }
+	-- the game's button (.action), a bar addon's (attribute / LibActionButton), and a part of a button
+	local btn = CreateFrame("Button"); btn.action = 5
+	check(ns.ActionSlotOf(btn) == 5, "the game's button")
+	local lab = CreateFrame("Button"); lab._state_type, lab._state_action = "action", 5
+	check(ns.ActionSlotOf(lab) == 5, "LibActionButton")
+	local own = CreateFrame("Button"); own._state_type, own._state_action = "spell", 5
+	check(ns.ActionSlotOf(own) == nil, "a bar addon's own spell button is not an action slot")
+	check(ns.MacroAtSlot(6) == nil and ns.MacroAtSlot(7) == nil, "a spell or an empty slot: no macro")
+	-- tooltip
+	GameTooltip:SetAction(5)
+	local lines = table.concat(GameTooltip.lines or {}, " / ")
+	check(lines:find("Macro smite: Smite", 1, true), "tooltip names the macro and what it casts: " .. lines)
+	check(lines:find("/mom edit", 1, true), "tooltip says how to edit it")
+	GameTooltip:SetAction(6)
+	check(#(GameTooltip.lines or {}) == 0, "no line for a spell")
+	-- hover the button (here: its icon, a child of it) and type /mom edit
+	local icon = CreateFrame("Frame", nil, btn)
+	MOCK.focus = icon
+	SlashCmdList.MOUSEOVERMACROS("edit")
+	check(ns.app.current == "macros" and ns.ed.ref and ns.ed.ref.name == "smite", "the editor opened on the hovered macro")
+	ns.app:Close()
+	-- nothing hovered: the Macros page, as /mom edit did before, and how to use it
+	MOCK.focus = UIParent
+	SlashCmdList.MOUSEOVERMACROS("edit")
+	check(ns.app.current == "macros" and logHas("hover it, then type /mom edit"), "hint when nothing is hovered")
+	ns.app:Close()
+	-- the key binding runs the same command
+	local xml = assert(io.open(ROOT .. "/Bindings.xml")):read("*a")
+	check(xml:find('name="MOUSEOVERMACROS_EDIT"', 1, true) and xml:find('SlashCmdList.MOUSEOVERMACROS("edit")', 1, true), "binding")
+	check(BINDING_NAME_MOUSEOVERMACROS_EDIT and BINDING_HEADER_MOUSEOVERMACROS, "binding names")
+	MOCK.actions, MOCK.focus = {}, nil
+end)
+
 step("the player's macros were never changed", function()
 	check(find("fort").body == PLAYER_FORT and find("Mount2").body == "/cast Riding Turtle", "changed") -- Mount2: renamed by the player in the editor
 	check(find("smite").body == "#showtooltip Smite\n/cast Smite", "smite changed")
 end)
 
 step("no taint: only our own globals", function()
-	local allowed = { MouseoverMacrosDB = true, MouseoverMacrosCharDB = true, SLASH_MOUSEOVERMACROS1 = true, SLASH_MOUSEOVERMACROS2 = true, LibStub = true }
+	local allowed = { MouseoverMacrosDB = true, MouseoverMacrosCharDB = true, SLASH_MOUSEOVERMACROS1 = true, SLASH_MOUSEOVERMACROS2 = true, LibStub = true,
+		BINDING_HEADER_MOUSEOVERMACROS = true, BINDING_NAME_MOUSEOVERMACROS_EDIT = true }
 	for k in pairs(globalWrites) do check(allowed[k], "addon assigned the global " .. tostring(k)) end
 	check(next(StaticPopupDialogs) == nil and next(UISpecialFrames) == nil, "Blizzard lists touched")
 end)

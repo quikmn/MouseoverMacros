@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="MOUSEOVERMACROS_EDIT" header="MOUSEOVERMACROS" category="ADDONS">
+		SlashCmdList.MOUSEOVERMACROS("edit")
+	</Binding>
+</Bindings>

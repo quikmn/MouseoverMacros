@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- From your bars to the editor: hover a macro on an action bar and its tooltip says which macro it is and what it casts. Type /mom edit while the mouse is still on it, or press your "Edit the macro under the mouse" key (Key Bindings > EverlookDB Macros), and the editor opens on that macro.
+- Restart the game after updating (a new file).
+
 ## v0.4.8 (2026-12-06)
 - Macros no longer make themselves: "Set up every character automatically" is now off (also for everyone who had it on). Switch it on in /mom if you want a macro for every spell you learn.
 - A macro you delete stays deleted: learning a spell never makes it again.

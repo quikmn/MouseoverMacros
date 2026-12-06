@@ -15,6 +15,7 @@ MouseoverMacros.lua
 Manager.lua
 PowerInfusion.lua
 Window.lua
+BarEdit.lua
 RingData.lua
 Ring.lua
 RingPage.lua
