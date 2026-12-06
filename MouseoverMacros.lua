@@ -62,9 +62,10 @@ ns.LEGACY = {
 }
 
 ns.DEFAULTS = {
-    version = 2,
+    version = 3,
     off = {},               -- [macro key] = true (off) / false (on): the player's switch; nil: the set's default
-    autoSetup = true,       -- make the class's set on a character's first login, and macros for spells learned later
+    autoSetup = false,      -- make the class's set on a character's first login, and macros for spells learned later
+                            -- (off: a new macro moves the ones after it in the macro list, and bar buttons can follow)
     autoSelfCastOff = true, -- keep the game's Auto Self Cast setting off
     where = "character",    -- new macros: "character" (account when full) or "account"
     owned = {},             -- [macro key] = { name, scope = "account", created }: our account macros
@@ -227,6 +228,20 @@ function ns.NewName(key)
     for k, n in pairs(planned) do if k ~= key then taken[n:lower()] = true end end
     if ns.ExtraNames then for n in pairs(ns.ExtraNames()) do taken[n:lower()] = true end end
     if key and planned[key] and not taken[planned[key]:lower()] then return planned[key] end
+    -- the next number after our highest one, so a new macro sorts after all of ours: the game keeps macros in name
+    -- order, and one landing in the middle moves the ones after it (bar buttons can end up on another macro)
+    local top = -1
+    for n in pairs(taken) do
+        local d = tonumber(n:match("^_mom(%d%d%d%d)$") or "")
+        if d and d > top then top = d end
+    end
+    for i = top + 1, 9999 do
+        local n = ("_mom%04d"):format(i)
+        if not taken[n] then
+            if key then planned[key] = n end
+            return n
+        end
+    end
     for _ = 1, 500 do
         local n = ("_mom%04d"):format(math.random(0, 9999))
         if not taken[n] then
@@ -560,7 +575,9 @@ end
 function ns.AutoCandidates()
     local out = {}
     for _, e in ipairs(ns.Entries()) do
-        if e.on and e.known and e.status == "new" and not cdb.made[e.key] then out[#out + 1] = e end
+        if e.on and e.known and e.status == "new" and not cdb.made[e.key] and not (cdb.deleted and cdb.deleted[e.key]) then
+            out[#out + 1] = e
+        end
     end
     return out
 end
@@ -807,6 +824,8 @@ f:SetScript("OnEvent", function(_, event, arg1)
         MouseoverMacrosDB = UI.Util.FillDefaults(type(MouseoverMacrosDB) == "table" and MouseoverMacrosDB or {}, ns.DEFAULTS)
         MouseoverMacrosCharDB = UI.Util.FillDefaults(type(MouseoverMacrosCharDB) == "table" and MouseoverMacrosCharDB or {}, ns.CHAR_DEFAULTS)
         db, cdb = MouseoverMacrosDB, MouseoverMacrosCharDB
+        -- version 3: automatic macros off for everyone (they reordered the macro list); switch it back on in /mom
+        if (tonumber(db.version) or 0) < 3 then db.autoSetup = false; db.version = 3 end
         ns.db, ns.cdb = db, cdb
         if ns.OnLoad then ns.OnLoad(db, cdb) end
     elseif event == "PLAYER_LOGIN" then

@@ -312,13 +312,16 @@ step("deleted by the player: missing, Create makes a new one with a new name", f
 	check(entry("rez").status == "ok" and entry("rez").macro ~= old, "not recreated")
 end)
 
-step("new names never collide (random retries)", function()
-	local seq = { 1234, 1234, 4821 }
-	local real = math.random
-	math.random = function() return table.remove(seq, 1) or real(0, 9999) end
+step("new names sort after all of ours (a new macro never lands in the middle of the list)", function()
+	local top = -1
+	for _, list in pairs({ macros.account, macros.char }) do
+		for _, m in ipairs(list) do
+			local d = tonumber(tostring(m.name):match("^_mom(%d%d%d%d)$") or "")
+			if d and d > top then top = d end
+		end
+	end
 	local n = ns.NewName()
-	math.random = real
-	check(n == "_mom4821", "collision not retried: " .. tostring(n))
+	check(n == ("_mom%04d"):format(top + 1), "not next after _mom" .. top .. ": " .. tostring(n))
 end)
 
 step("full everywhere: clear message, nothing created", function()

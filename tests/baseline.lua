@@ -89,6 +89,8 @@ local function load()
 	end
 end
 local function login()
+	-- these cases test the automatic set-up, which is off by default since version 3: switched on, as a player would
+	if MouseoverMacrosDB == nil then MouseoverMacrosDB = { autoSetup = true, version = 3 } end
 	MOCK.Fire("ADDON_LOADED", ADDON)
 	MOCK.Fire("PLAYER_LOGIN")
 	MOCK.Fire("PLAYER_ENTERING_WORLD")
@@ -309,7 +311,7 @@ end
 
 CASES.autooff = function()
 	load()
-	MouseoverMacrosDB = { autoSetup = false }
+	MouseoverMacrosDB = { autoSetup = false, version = 3 }
 	knowAll()
 	login()
 	step("automatic set-up switched off (account-wide): nothing made", function()
@@ -319,6 +321,17 @@ CASES.autooff = function()
 	step("the setting switches back on with /mom", function()
 		SlashCmdList.MOUSEOVERMACROS("set autosetup on")
 		check(MouseoverMacrosDB.autoSetup == true, "not on")
+	end)
+end
+
+CASES.defaultoff = function()
+	load()
+	knowAll()
+	MouseoverMacrosDB = { version = 2, autoSetup = true }   -- saved by an older version, the set-up on
+	login()
+	step("version 3: automatic set-up switched off once for everyone, nothing made", function()
+		check(MouseoverMacrosDB.autoSetup == false and MouseoverMacrosDB.version == 3, "still on")
+		check(calls.create == 0, "made " .. calls.create)
 	end)
 end
 
@@ -444,6 +457,7 @@ CASES.classes = function()
 	load()
 	step("first login for every class at 60: a set made, all character macros, no self casts", function()
 		-- one class per Lua state would be truer; the set-up here is re-armed per class instead
+		MouseoverMacrosDB = { autoSetup = true, version = 3 }
 		MOCK.Fire("ADDON_LOADED", ADDON)
 		for class in pairs(CLASSES) do
 			MOCK.class = class
