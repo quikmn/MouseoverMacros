@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.8 (2026-12-06)
 - Macros no longer make themselves: "Set up every character automatically" is now off (also for everyone who had it on). Switch it on in /mom if you want a macro for every spell you learn.
 - A macro you delete stays deleted: learning a spell never makes it again.
 - New macros are named so they sort after your others, so making one no longer shifts the macro list (and bar buttons stay on the right macro).
