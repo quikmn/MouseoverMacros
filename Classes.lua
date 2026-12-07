@@ -201,6 +201,7 @@ ns.MACROS = {
         { "roots",   "Entangling Roots", "harm", id = 339, on = true, why = "crowd control" },
         { "hibern",  "Hibernate", "harm", id = 2637, on = true, why = "crowd control" },
         { "ffire",   "Faerie Fire", "harm", id = 770, on = true, why = "debuff" },
+        { "fferal",  "Faerie Fire (Feral)", "harm", id = 16857, on = true, why = "talent: the debuff from Cat or Bear Form" },
         { "growl",   "Growl", "harm", id = 6795, on = true, why = "taunt" },
         { "fcharge", "Feral Charge", "harm", id = 1238122, on = true, why = "talent: charge / interrupt" },
         { "bash",    "Bash", "harm", id = 5211, on = true, why = "stun / interrupt" },

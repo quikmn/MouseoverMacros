@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Druid: Faerie Fire (Feral) has a mouseover macro too, so you can debuff from Cat or Bear Form.
+
 ## v0.4.10 (2026-12-06)
 
 - Fixed: the macro line in bar tooltips (and /mom edit on a hovered button) didn't find macros that cast a spell.
