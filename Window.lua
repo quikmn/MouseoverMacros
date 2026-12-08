@@ -195,24 +195,19 @@ local dialog
 local function Dialog()
     if dialog then return dialog end
     local T = app.T
-    local d = CreateFrame("Frame", nil, UIParent)
-    d.eluiTheme = T
-    d:SetSize(420, 116)
-    d:SetFrameStrata("FULLSCREEN_DIALOG")
-    d:SetToplevel(true)
-    d:SetClampedToScreen(true)
-    d:EnableMouse(true)
-    d:Hide()
-    UI.Util.Solid(d, "BACKGROUND", unpack(T.bg)):SetAllPoints()
-    UI.Util.Border(d, 1, unpack(T.border))
-    d.text = UI.Text(d, T.font, T.text)
+    -- the library's cover: over the whole window, or over the /edb window when the page is drawn in there, so
+    -- nothing behind the question can be clicked. Escape and a click beside the card are Cancel.
+    local d, choose
+    d = UI.Modal(app, { width = 420, height = 116, onCancel = function() choose() end })
+    local card = d.box
+    d.text = UI.Text(card, T.font, T.text)
     d.text:SetPoint("TOPLEFT", 18, -18)
     d.text:SetPoint("TOPRIGHT", -18, -18)
     d.text:SetJustifyH("CENTER")
-    local function choose(what)
+    function choose(what)
         local go = d.proceed
         d.proceed = nil
-        d:Hide()
+        d:Close()
         if what == "save" then
             if ns.EditorSave() and go then go() end -- a failed save stays in the editor (the reason is in chat)
         elseif what == "discard" then
@@ -220,32 +215,16 @@ local function Dialog()
             if go then go() end
         end
     end
-    d.save = UI.Button(d, "Save", function() choose("save") end, 110, "accent")
-    d.discard = UI.Button(d, "Discard", function() choose("discard") end, 110)
-    d.cancel = UI.Button(d, "Cancel", function() choose() end, 110)
+    d.save = UI.Button(card, "Save", function() choose("save") end, 110, "accent")
+    d.discard = UI.Button(card, "Discard", function() choose("discard") end, 110)
+    d.cancel = UI.Button(card, "Cancel", function() choose() end, 110)
     d.discard:SetPoint("BOTTOM", 0, 16)
     d.save:SetPoint("RIGHT", d.discard, "LEFT", -8, 0)
     d.cancel:SetPoint("LEFT", d.discard, "RIGHT", 8, 0)
     UI.Tooltip(d.discard, "Discard", "Throws away the changes and goes on.")
     UI.Tooltip(d.cancel, "Cancel", "Stays in the editor with your changes.")
-    -- while it asks, the window behind takes no clicks
-    d:SetScript("OnShow", function()
-        local w = app.window
-        if not w then return end
-        if not d.blocker then
-            d.blocker = CreateFrame("Button", nil, w)
-            d.blocker:SetAllPoints()
-            d.blocker:EnableMouse(true)
-            UI.Util.Solid(d.blocker, "OVERLAY", 0, 0, 0, 0.35):SetAllPoints()
-        end
-        d.blocker:SetFrameLevel(w:GetFrameLevel() + 100)
-        d.blocker:Show()
-    end)
-    d:SetScript("OnHide", function()
-        d.proceed = nil -- Escape: the same as Cancel
-        if d.blocker then d.blocker:Hide() end
-    end)
-    UI.CloseOnEscape(d)
+    -- the window (or /edb) went away under the question: the same as Cancel
+    d:HookScript("OnHide", function() d.proceed = nil end)
     dialog = d
     ns.unsavedDialog = d
     return d
@@ -258,9 +237,9 @@ function ns.Guard(proceed)
     d.proceed = proceed
     d.text:SetText((ed.ref and ("You changed |cffffffff" .. Esc(ed.ref.name) .. "|r and didn't save it.")
         or "Your new macro isn't saved yet.") .. "\nSave it first?")
-    d:ClearAllPoints()
-    if app.window and app.window:IsShown() then d:SetPoint("CENTER", app.window, "CENTER") else d:SetPoint("CENTER", UIParent, "CENTER", 0, 120) end
-    d:Show()
+    -- the question sits on the editor: bring it up when neither the window nor its page in /edb is on screen
+    if not app.hostIn and not app:IsShown() then app:Open("macros") end
+    d:Open()
 end
 
 local function SameAsEditor(ref)
@@ -308,32 +287,13 @@ function app:CreateWindow()
     end)
     local f = baseCreateWindow(self)
     f.close:SetScript("OnClick", function() app:Close() end)
-    local onKey = f:GetScript("OnKeyDown")
-    f:SetScript("OnKeyDown", function(frame, key)
-        -- In combat the game gets Escape anyway (an addon can't keep it), so asking here would also open the Game
-        -- Menu: leave Escape to the game then (EverlookUI lets go of the keyboard when combat starts).
-        if key == "ESCAPE" and not UI.IsPopupShown() and not InCombatLockdown() then
-            -- one step back at a time: the icon picker, a search, a new macro; then the window
-            if ns.EscapeStep() then
-                frame:SetPropagateKeyboardInput(false)
-                return
-            end
-            if Dirty() then
-                frame:SetPropagateKeyboardInput(false)
-                app:Close()
-                return
-            end
-        end
-        if onKey then onKey(frame, key) end
-    end)
     return f
 end
 
--- Escape in the window takes back the last thing a click started, before it closes the window: the icon picker
--- closes, a search clears, a new macro (nothing typed yet) goes back to the macro that was open. Returns true
--- when it did one of those.
+-- Escape takes back the last thing a click started, before the window (or the /edb window the page is drawn in)
+-- closes: the icon picker closes, a search clears, a new macro (nothing typed yet) goes back to the macro that was
+-- open. The library asks each page (the sections' escape below, app:Escape). Returns true when it did one of those.
 function ns.EscapeStep()
-    if app.hostIn then return false end
     if app.current == "macros" then
         if ed.picking then
             ed.picking = false
@@ -346,6 +306,16 @@ function ns.EscapeStep()
         if ns.ClearQuickSearch and ns.ClearQuickSearch() then return true end
     end
     return false
+end
+local function SectionEscape() return ns.EscapeStep() end
+
+-- After the page's own steps: Escape on the window with unsaved changes asks before it closes. Not in combat: the
+-- game gets Escape then anyway (an addon can't keep it), so asking would also open the Game Menu. Not inside /edb:
+-- there the editor keeps what you typed, and it is still there when you come back.
+app.spec.onEscape = function()
+    if InCombatLockdown() or app.hostIn or not app:IsShown() or not Dirty() then return false end
+    app:Close()
+    return true
 end
 
 ------------------------------------------------------------------------
@@ -867,6 +837,11 @@ local function BuildEditor(stack)
             local id = "del:" .. RefId(ed.ref)
             if pending[id] then CancelLater(id) return end
             ns.DeleteMacros({ ed.ref })
+        end, desc = function()
+            -- what the button does now (Cancel for a new macro)
+            local back = CancelTarget()
+            return back and ("Nothing is made: back to " .. Esc(back.name) .. ".")
+                or "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back."
         end },
         search = false,
         refresh = function(row)
@@ -892,16 +867,7 @@ local function BuildEditor(stack)
         end)
         b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     end
-    -- Delete's tooltip says what the button does now (Cancel for a new macro)
-    saveRow.buttons[4]:HookScript("OnEnter", function(self)
-        local back = CancelTarget()
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(self:GetText() or "Delete", 1, 1, 1)
-        GameTooltip:AddLine(back and ("Nothing is made: back to " .. Esc(back.name) .. ".")
-            or "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back.", nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    saveRow.buttons[4]:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
     ns.saveRow = saveRow
     UI.Note(stack, function()
         local id = ed.ref and RefId(ed.ref)
@@ -1072,7 +1038,7 @@ app:Section("macros", "Macros", function(holder, _, s)
         ls:RefreshAll()
         return true
     end
-    searchBox.box:SetScript("OnEscapePressed", function(self) ns.ClearMacroSearch(); self:ClearFocus() end)
+
 
     -- the last delete, with Undo. Both fold away (no height, no gap) while there is nothing to say, so the list sits
     -- right under the search box.
@@ -1195,7 +1161,7 @@ app:Section("macros", "Macros", function(holder, _, s)
     }
     ns.listStack, ns.editStack = ls, es
     s.stack.RefreshAll()
-end, { panel = true, icon = "list", show = function(_, _, s)
+end, { panel = true, icon = "list", escape = SectionEscape, show = function(_, _, s)
         if s.placeBanner then s.placeBanner() end
         if s.stack then s.stack.RefreshAll() end
     end,
@@ -1354,7 +1320,7 @@ app:Section("builder", "Mouseover builder", function(stack)
         stack:RefreshAll()
         return true
     end
-    qs.box:SetScript("OnEscapePressed", function(self) ns.ClearQuickSearch(); self:ClearFocus() end)
+
     UI.ButtonRow(stack, {
         { label = "Make my whole mouseover set", width = 230, onClick = function() ns.InstallAll() end,
             desc = "Every switched-on macro of the set for spells you know. Ours are edited in place, so your bars keep working." },
@@ -1434,7 +1400,7 @@ app:Section("builder", "Mouseover builder", function(stack)
     ns.quickList = quick
     UI.Note(stack, "Switched-on macros for spells you know are also made on a character's first login (see Settings), and spells you learn later get theirs then. "
         .. "/mom only ever changes the _mom macros it made itself.")
-end, { icon = "target", desc = "A mouseover macro for your spells in a few clicks; ready-made ones for your class." })
+end, { icon = "target", escape = SectionEscape, desc = "A mouseover macro for your spells in a few clicks; ready-made ones for your class." })
 
 ------------------------------------------------------------------------
 -- Backups: the bin, export and import

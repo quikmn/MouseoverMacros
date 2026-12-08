@@ -1555,6 +1555,44 @@ step("no hostage: Escape closes the icon picker, clears a search and closes the 
 	check(not ns.app:IsShown(), "then Escape closes the window")
 end)
 
+step("no hostage: the same Escape steps and the unsaved question work with the page drawn inside /edb", function()
+	local UI = LibStub("EverlookUI-1")
+	local app = ns.app
+	if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+	app:Close()
+	local home = CreateFrame("Frame", nil, UIParent)
+	home:SetSize(900, 600)
+	local pane = CreateFrame("Frame", nil, home)
+	pane:SetAllPoints(home)
+	home:Show()
+	app:HostSection("macros", pane)
+	check(app.hostIn == pane, "the page is not drawn in the pane")
+	if not named("BackTo") then check(ns.CreateGame("account", "BackTo", nil, "/say back"), "made") end
+	ns.Edit(named("BackTo"))
+	-- the icon picker, then a search, then a new macro: one Escape each (the home asks the app: app:Escape)
+	ns.ed.picking = true
+	check(app:Escape() and not ns.ed.picking, "hosted: Escape did not close the icon picker")
+	searchFor("zzz-nothing")
+	check(app:Escape() and (ns.macroSearch:GetText() or "") == "", "hosted: Escape did not clear the search")
+	ns.EditNew("char")
+	check(ns.ed.ref == nil, "no new macro")
+	check(app:Escape() and ns.ed.ref and ns.ed.ref.name == "BackTo", "hosted: Escape did not go back from a new macro")
+	check(not app:Escape(), "hosted: Escape with nothing to take back must go on to the home")
+	-- unsaved changes: the question covers the home (not our hidden window); Escape there is Cancel
+	ns.ed.body = "/say changed in the home"
+	local went = false
+	ns.Guard(function() went = true end)
+	local d = ns.unsavedDialog
+	check(d:IsShown() and d.over == home, "hosted: the question does not cover the /edb window")
+	check(UI.EscapeModal(home) and not d:IsShown() and not went, "hosted: Escape on the question is not Cancel")
+	check(ns.ed.body == "/say changed in the home", "Cancel threw the changes away")
+	ns.Guard(function() went = true end)
+	answer("discard")
+	check(went and not d:IsShown(), "hosted: Discard did not go on")
+	app:Unhost()
+	home:Hide()
+end)
+
 step("no hostage: the ring's Set key has a Cancel and lets go when a fight starts; ring changes undo", function()
 	ns.app:Open("ring")
 	local key = ns.db.ring.key
