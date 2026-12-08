@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.3 (2026-12-08)
 - Inside the EverlookDB window (/edb), Escape now also takes back one thing at a time on the Macros pages: the icon picker closes, a search clears, a new macro goes back to the one you had open.
 - The "not saved yet" question covers the whole window, also inside /edb, so nothing behind it can be clicked by mistake. Escape or a click beside it is Cancel.
 - Search boxes have a small x to clear them.
