@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.2 (2026-12-08)
 - In the EverlookDB window (/edb), Macros has tabs: your macros, the mouseover builder, the ring and backups show right inside it.
 - A narrower window: the list on the left takes only the room it needs.
 
