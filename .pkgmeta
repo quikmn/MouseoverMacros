@@ -6,3 +6,4 @@ ignore:
   - .github
   - curseforge
   - screenshots
+  - Media/spellbook_art.py

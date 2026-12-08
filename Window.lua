@@ -949,6 +949,26 @@ app:Section("macros", "Macros", function(holder, _, s)
     rightScroll.child:SetWidth(rw)
     local es = UI.Stack(rightScroll.child, rw, T, { cards = true })
 
+    -- the night picture across the top in the window (EverlookUI 25); in the /edb home the page's header has it
+    if UI.SetBanner then
+        local banner = holder:CreateTexture(nil, "ARTWORK")
+        banner:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+        local function place()
+            local top = TOP
+            local shown = not app.hostIn
+            banner:SetShown(shown)
+            if shown then
+                top = UI.SetBanner(banner, "Interface\\AddOns\\MouseoverMacros\\Media\\MacrosBanner", math.max(2, holder:GetWidth() or panelW), 90) + 10
+            end
+            left:SetPoint("TOPLEFT", 16, -top)
+            line:SetPoint("TOPLEFT", LEFT_W + 24, -top)
+            right:SetPoint("TOPLEFT", LEFT_W + 32, -top)
+        end
+        holder:HookScript("OnSizeChanged", place)
+        s.placeBanner = place
+        place()
+    end
+
     -- left: New, the slots, the search, the list
     UI.ButtonRow(ls, {
         { label = "New character macro", width = 150, onClick = function() ns.EditNew("char") end,
@@ -1090,7 +1110,10 @@ app:Section("macros", "Macros", function(holder, _, s)
     }
     ns.listStack, ns.editStack = ls, es
     s.stack.RefreshAll()
-end, { panel = true, icon = "list", show = function(_, _, s) if s.stack then s.stack.RefreshAll() end end,
+end, { panel = true, icon = "list", show = function(_, _, s)
+        if s.placeBanner then s.placeBanner() end
+        if s.stack then s.stack.RefreshAll() end
+    end,
     desc = "Every macro: click one to edit it, drag it onto your bars." })
 
 ------------------------------------------------------------------------

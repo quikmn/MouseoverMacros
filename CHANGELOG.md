@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A picture at the top of the Macros page and of its page in the EverlookDB window (/edb): a caster reading a glowing spellbook.
+
 ## v0.6.0 (2026-12-08)
 - The Macros window has a slim title bar: drag it to move the window; close sits on the right. The editor uses the room the old close button took.
 

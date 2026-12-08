@@ -431,6 +431,7 @@ local app = UI:NewApp({
     name = "EverlookDB Macros", -- two words: the sidebar wraps it instead of cutting it off
     frameName = "MouseoverMacros",
     addon = ADDON,
+    banner = "Interface\\AddOns\\" .. ADDON .. "\\Media\\MacrosBanner", -- on its /edb page (the Macros page draws its own)
     slash = "/mom",
     aliases = { "/emacros" }, -- the EverlookDB family's /e<name> (like /ebar, /epets)
     subtitle = "Your macros",
