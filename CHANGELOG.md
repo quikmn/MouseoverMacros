@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The window no longer jumps when you drag or resize it: it follows your mouse and stays where you put it.
+
 ## v0.6.4 (2026-12-08)
 - Save, Undo, Save as copy and Delete now sit at the top of the macro editor, so you never have to scroll down to save.
 
