@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.12 (2026-12-08)
 
 - The options page is now called Settings, like in every EverlookDB addon, and the sidebar says "Your macros".
 
