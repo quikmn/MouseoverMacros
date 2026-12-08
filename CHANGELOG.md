@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.1 (2026-12-08)
 - A picture at the top of the Macros page and of its page in the EverlookDB window (/edb): a caster reading a glowing spellbook.
 
 ## v0.6.0 (2026-12-08)
