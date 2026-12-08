@@ -920,7 +920,7 @@ end
 app:Section("macros", "Macros", function(holder, _, s)
     local T = app.T
     local f = app.window
-    local panelW = math.max(700, math.floor((f and f:GetWidth() or 1026) - (UI.SIDEBAR_W or 196) - 2))
+    local panelW = math.max(700, math.floor((f and f:GetWidth() or 1026) - (app.sideW or UI.SIDEBAR_W or 196) - 2))
 
     local left = CreateFrame("Frame", nil, holder)
     left:SetPoint("TOPLEFT", 16, -16)
