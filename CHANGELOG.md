@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0 (2026-12-08)
 
 - Has its own page in the EverlookDB window (/edb): your macros, the mouseover builder, the ring, backups and a new macro, each one click away.
 
