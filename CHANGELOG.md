@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.4 (2026-12-08)
 - Save, Undo, Save as copy and Delete now sit at the top of the macro editor, so you never have to scroll down to save.
 
 ## v0.6.3 (2026-12-08)
