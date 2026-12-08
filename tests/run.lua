@@ -1730,6 +1730,17 @@ step("EverlookDB home page: macro counts, a row per page, New macro", function()
 	if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
 	check(ns.app:IsShown() and ns.app.current == "macros" and ns.ed.ref == nil, "the editor on a new macro")
 	close()
+	-- the window's title bar: its close is the bar's; drawn inside the EverlookDB window the bar hides, and it is
+	-- back when the window stands on its own again
+	local w = ns.app.window
+	check(w.titleBar and w.close == w.titleBar.close, "the window has the title bar and its close")
+	local home = CreateFrame("Frame", nil, UIParent)
+	home:SetSize(900, 600)
+	UI.HostFrame(w, home)
+	check(not w.titleBar:IsShown(), "hosted: the title bar is hidden")
+	UI.UnhostFrame(w)
+	check(w.titleBar:IsShown(), "on its own: the title bar is back")
+	close()
 end)
 
 step("the player's macros were never changed", function()

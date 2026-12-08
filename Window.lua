@@ -922,8 +922,10 @@ app:Section("macros", "Macros", function(holder, _, s)
     local f = app.window
     local panelW = math.max(700, math.floor((f and f:GetWidth() or 1026) - (app.sideW or UI.SIDEBAR_W or 196) - 2))
 
+    -- the panel starts under the window's title bar: a small gap above the columns
+    local TOP = 12
     local left = CreateFrame("Frame", nil, holder)
-    left:SetPoint("TOPLEFT", 16, -16)
+    left:SetPoint("TOPLEFT", 16, -TOP)
     left:SetPoint("BOTTOMLEFT", 16, 16)
     left:SetWidth(LEFT_W)
     local leftScroll = UI.ScrollPage(left)
@@ -933,15 +935,15 @@ app:Section("macros", "Macros", function(holder, _, s)
 
     local line = UI.Util.Solid(holder, "ARTWORK", unpack(T.divider))
     line:SetWidth(1)
-    line:SetPoint("TOPLEFT", LEFT_W + 24, -16)
+    line:SetPoint("TOPLEFT", LEFT_W + 24, -TOP)
     line:SetPoint("BOTTOMLEFT", LEFT_W + 24, 16)
 
-    -- the editor stops short of the window's close button (top right), so the X never sits on its card
-    local CLOSE_GAP = 28
-    local rightW = panelW - (LEFT_W + 32) - CLOSE_GAP
+    -- the close button lives in the title bar now, so the editor runs to the same 16 px margin as the left side
+    local RIGHT_GAP = 16
+    local rightW = panelW - (LEFT_W + 32) - RIGHT_GAP
     local right = CreateFrame("Frame", nil, holder)
-    right:SetPoint("TOPLEFT", LEFT_W + 32, -16)
-    right:SetPoint("BOTTOMRIGHT", -CLOSE_GAP, 16)
+    right:SetPoint("TOPLEFT", LEFT_W + 32, -TOP)
+    right:SetPoint("BOTTOMRIGHT", -RIGHT_GAP, 16)
     local rightScroll = UI.ScrollPage(right)
     local rw = rightW - 18
     rightScroll.child:SetWidth(rw)
