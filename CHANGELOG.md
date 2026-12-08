@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.1 (2026-12-08)
 - New macro (and every button on the EverlookDB home) now opens the Macros window in front, instead of behind the EverlookDB window.
 
 ## v0.5.0 (2026-12-08)
