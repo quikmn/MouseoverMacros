@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.2 (2026-12-08)
 - A new macro has a Cancel button: nothing is made and the macro you had open is back. Escape does the same.
 - Escape takes back one thing at a time before it closes the window: the icon picker closes (your icon stays), a search clears, a list of spells closes.
 - "Change icon" reads "Close icons" while the icons are open.
