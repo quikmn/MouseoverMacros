@@ -659,6 +659,62 @@ local function BuildEditor(stack)
             or "|cffff8a8ano free macro slot: delete one first|r")
     end)
 
+    -- Save, Undo, Save as copy and Delete at the top, where you see them without scrolling
+    local saveRow = UI.ButtonRow(stack, {
+        { label = "Save", width = 84, style = "accent", onClick = function() if not ed.pending then ns.EditorSave() end end },
+        { label = "Undo", width = 74, onClick = function() Revert() end, desc = "Puts back what was last saved." },
+        { label = "Save as copy", width = 120, onClick = function() if not ed.pending and ed.ref then ns.EditorSave(true) end end },
+        -- one click: it goes to the bin under Backups, and Undo on the list (or /mom undo) puts it back
+        { label = "Delete", width = 84, style = "danger", onClick = function()
+            if not ed.ref then ns.EditorCancelNew() return end -- a new macro: Cancel, back to the one before
+            local id = "del:" .. RefId(ed.ref)
+            if pending[id] then CancelLater(id) return end
+            ns.DeleteMacros({ ed.ref })
+        end, desc = function()
+            -- what the button does now (Cancel for a new macro)
+            local back = CancelTarget()
+            return back and ("Nothing is made: back to " .. Esc(back.name) .. ".")
+                or "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back."
+        end },
+        search = false,
+        refresh = function(row)
+            local b = row.buttons
+            local id = ed.ref and RefId(ed.ref)
+            b[1]:SetUsable(true)
+            b[2]:SetUsable(Dirty())
+            b[3]:SetUsable(ed.ref ~= nil)
+            local back = CancelTarget()
+            b[4]:SetText((back or (id and pending["del:" .. id])) and "Cancel" or "Delete")
+            b[4]:SetUsable(ed.ref ~= nil or back ~= nil)
+            -- a save waiting for combat: Save and Save as copy greyed out (their tooltip says why)
+            if ed.pending then b[1]:SetAlpha(0.4); b[3]:SetAlpha(0.4) end
+        end,
+    })
+    for _, i in ipairs({ 1, 3 }) do
+        local b = saveRow.buttons[i]
+        b:HookScript("OnEnter", function(self)
+            if not ed.pending then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine("Waiting for combat to end", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+
+    ns.saveRow = saveRow
+    UI.Note(stack, function()
+        local id = ed.ref and RefId(ed.ref)
+        local p = id and (pending["del:" .. id] or pending["move:" .. id])
+        if p then return "|cffffd27fIn combat: " .. Esc(p.line) .. " when combat ends. Cancel stops it.|r" end
+        if ed.pending then return "|cffffd27fIn combat: it will be saved when combat ends.|r" end
+        local s = ed.status
+        if not s then
+            local back = CancelTarget()
+            return back and ("|cff8d94a3Cancel (or Esc) goes back to " .. Esc(back.name) .. ".|r") or ""
+        end
+        return (s.ok and "|cff62cf88" or "|cffff6060") .. Esc(s.text) .. "|r"
+    end)
+
     -- the icon (drag it, or click it, onto an action bar) and Put on bar
     local iconRow = CreateFrame("Frame")
     iconRow:SetParent(stack.parent)
@@ -827,60 +883,6 @@ local function BuildEditor(stack)
     end
     for _, row in ipairs(rows) do row.search = false; UI.ButtonRow(stack, row) end
 
-    local saveRow = UI.ButtonRow(stack, {
-        { label = "Save", width = 84, style = "accent", onClick = function() if not ed.pending then ns.EditorSave() end end },
-        { label = "Undo", width = 74, onClick = function() Revert() end, desc = "Puts back what was last saved." },
-        { label = "Save as copy", width = 120, onClick = function() if not ed.pending and ed.ref then ns.EditorSave(true) end end },
-        -- one click: it goes to the bin under Backups, and Undo on the list (or /mom undo) puts it back
-        { label = "Delete", width = 84, style = "danger", onClick = function()
-            if not ed.ref then ns.EditorCancelNew() return end -- a new macro: Cancel, back to the one before
-            local id = "del:" .. RefId(ed.ref)
-            if pending[id] then CancelLater(id) return end
-            ns.DeleteMacros({ ed.ref })
-        end, desc = function()
-            -- what the button does now (Cancel for a new macro)
-            local back = CancelTarget()
-            return back and ("Nothing is made: back to " .. Esc(back.name) .. ".")
-                or "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back."
-        end },
-        search = false,
-        refresh = function(row)
-            local b = row.buttons
-            local id = ed.ref and RefId(ed.ref)
-            b[1]:SetUsable(true)
-            b[2]:SetUsable(Dirty())
-            b[3]:SetUsable(ed.ref ~= nil)
-            local back = CancelTarget()
-            b[4]:SetText((back or (id and pending["del:" .. id])) and "Cancel" or "Delete")
-            b[4]:SetUsable(ed.ref ~= nil or back ~= nil)
-            -- a save waiting for combat: Save and Save as copy greyed out (their tooltip says why)
-            if ed.pending then b[1]:SetAlpha(0.4); b[3]:SetAlpha(0.4) end
-        end,
-    })
-    for _, i in ipairs({ 1, 3 }) do
-        local b = saveRow.buttons[i]
-        b:HookScript("OnEnter", function(self)
-            if not ed.pending then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine("Waiting for combat to end", 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    end
-
-    ns.saveRow = saveRow
-    UI.Note(stack, function()
-        local id = ed.ref and RefId(ed.ref)
-        local p = id and (pending["del:" .. id] or pending["move:" .. id])
-        if p then return "|cffffd27fIn combat: " .. Esc(p.line) .. " when combat ends. Cancel stops it.|r" end
-        if ed.pending then return "|cffffd27fIn combat: it will be saved when combat ends.|r" end
-        local s = ed.status
-        if not s then
-            local back = CancelTarget()
-            return back and ("|cff8d94a3Cancel (or Esc) goes back to " .. Esc(back.name) .. ".|r") or ""
-        end
-        return (s.ok and "|cff62cf88" or "|cffff6060") .. Esc(s.text) .. "|r"
-    end)
 
     -- earlier versions, tucked away
     local histRow = UI.ButtonRow(stack, {
