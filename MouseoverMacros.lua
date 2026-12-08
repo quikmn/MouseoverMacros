@@ -433,6 +433,7 @@ local app = UI:NewApp({
     addon = ADDON,
     slash = "/mom",
     aliases = { "/emacros" }, -- the EverlookDB family's /e<name> (like /ebar, /epets)
+    subtitle = "Your macros",
     tagline = "Your macros: a macro editor, mouseover macros for your spells in a few clicks, backups and a ring menu.",
     accent = { 0.25, 0.75, 1.0 },
     width = 980, height = 640,

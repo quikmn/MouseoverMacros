@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The options page is now called Settings, like in every EverlookDB addon, and the sidebar says "Your macros".
+
 ## v0.4.11 (2026-12-07)
 
 - Druid: Faerie Fire (Feral) has a mouseover macro too, so you can debuff from Cat or Bear Form.

@@ -12,7 +12,7 @@ Every class has its own set: the spells worth a mouseover macro from level 1 to 
 Switch each macro on or off, then "Make my whole mouseover set". Each macro uses the spell's name in your game's language and always casts your highest rank.
 
 ### Set up on first login
-The first time you log in on a character, it makes the mouseover macros for the spells that character knows and says so in one chat line. It uses character macro slots only, always leaves 3 free for your own, and names what didn't fit. When you learn a new spell, at a trainer or from a talent, its macro is made too. A macro you delete is never made again, and your own macros are never touched. Switch it off under Options.
+The first time you log in on a character, it makes the mouseover macros for the spells that character knows and says so in one chat line. It uses character macro slots only, always leaves 3 free for your own, and names what didn't fit. When you learn a new spell, at a trainer or from a talent, its macro is made too. A macro you delete is never made again, and your own macros are never touched. Switch it off under Settings.
 
 ### Uses all your slots
 New macros go to a character slot, else to an account slot, and the window tells you which. When everything is full it says so plainly.

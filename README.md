@@ -2,7 +2,7 @@
 
 WoW Forever (interface 16001). `/mom` opens a macro window: every macro you have with an editor next to it, a mouseover builder for your spells, your class's mouseover set, backups and export / import. `/mom help` lists the chat commands.
 
-`/macro` opens this window too (on the Macros page), and Macros in the game menu and the chat menu opens it next to Blizzard's window (/mom never closes Blizzard's window). Blizzard's own macro window: "Blizzard's macro window" at the bottom of the sidebar or `/mom blizzard`; it has an "Open /mom" button to come back. To give `/macro` back to Blizzard, switch off "Open /mom for /macro" under Options (`/mom takeover off`).
+`/macro` opens this window too (on the Macros page), and Macros in the game menu and the chat menu opens it next to Blizzard's window (/mom never closes Blizzard's window). Blizzard's own macro window: "Blizzard's macro window" at the bottom of the sidebar or `/mom blizzard`; it has an "Open /mom" button to come back. To give `/macro` back to Blizzard, switch off "Open /mom for /macro" under Settings (`/mom takeover off`).
 
 ## The window
 
@@ -18,7 +18,7 @@ WoW Forever (interface 16001). `/mom` opens a macro window: every macro you have
 - **Mouseover builder**: a spell "On a friend" and one "On an enemy" (either may stay empty), each with its rank (highest by default). Fall back to my target (on), Stop casting first, the Power Infusion whisper. You see the macro and a suggested name ("DP / FH r1"); Create saves it in a free slot (character, else account) and puts it on your cursor to drop on a bar. **Quick picks** below: your class's mouseover set (on/off switches, Create / Update, "Make my whole mouseover set") and the ready-made macros (both trinkets, focus or skull on mouseover, target and attack, assist focus, ready check; Priest: wand, Inner Focus + Greater Heal, Devouring Plague / Flash Heal rank 1, Devouring Plague / Power Infusion and more), with a search.
 - **Ring**: the ring (below).
 - **Backups**: the last 100 deleted macros (Restore), export of a set as text, import (as exported, as character or as account macros; nothing is replaced).
-- **Options**: Open /mom for /macro, where new macros go, keeping the game's Auto Self Cast off.
+- **Settings**: Open /mom for /macro, where new macros go, keeping the game's Auto Self Cast off.
 
 In combat the game doesn't let an addon put a macro on your cursor: Put on bar then opens the game's macro window to drag it from. Deleting, moving and restoring in combat say at once that they happen when combat ends, show as waiting, and can be cancelled.
 
@@ -74,7 +74,7 @@ Every class has one: the spells worth a mouseover macro, from levels 1 to 60 and
 - A macro is only made for a spell you know; talent spells appear when you learn them. Spells are cast by name without a rank (always your best rank), in your client's language.
 - Turns off the game's Auto Self Cast setting on every login.
 
-**Every character set up automatically:** on a character's first login (one where /mom was never set up), /mom makes the switched-on macros for the spells it knows, as character macros, and says so in one chat line ("made 14 mouseover macros for your Paladin; /mom to change"). It always leaves 3 character slots free for your own and never uses account macros for this (they would show up on all your characters); what didn't fit is named in that line. Spells you learn later get their macro too, one chat line per batch. A macro you deleted is never made again on its own, and your own macros are never touched. Characters you had already set up are left as they are ("Make my whole mouseover set" adds the new ones there). Switch it off for all characters under Options ("Set up every character automatically", `/mom off autosetup`).
+**Every character set up automatically:** on a character's first login (one where /mom was never set up), /mom makes the switched-on macros for the spells it knows, as character macros, and says so in one chat line ("made 14 mouseover macros for your Paladin; /mom to change"). It always leaves 3 character slots free for your own and never uses account macros for this (they would show up on all your characters); what didn't fit is named in that line. Spells you learn later get their macro too, one chat line per batch. A macro you deleted is never made again on its own, and your own macros are never touched. Characters you had already set up are left as they are ("Make my whole mouseover set" adds the new ones there). Switch it off for all characters under Settings ("Set up every character automatically", `/mom off autosetup`).
 
 **Make my whole mouseover set** (in the Mouseover builder) makes or updates the switched-on macros for spells you know. A macro of ours you changed by hand is kept (its row's Update puts ours back); one still exactly as an older /mom wrote it is brought up to date.
 

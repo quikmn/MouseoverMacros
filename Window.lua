@@ -1314,7 +1314,7 @@ app:Section("builder", "Mouseover builder", function(stack)
         },
     })
     ns.quickList = quick
-    UI.Note(stack, "Switched-on macros for spells you know are also made on a character's first login (see Options), and spells you learn later get theirs then. "
+    UI.Note(stack, "Switched-on macros for spells you know are also made on a character's first login (see Settings), and spells you learn later get theirs then. "
         .. "/mom only ever changes the _mom macros it made itself.")
 end, { icon = "target", desc = "A mouseover macro for your spells in a few clicks; ready-made ones for your class." })
 
@@ -1382,8 +1382,8 @@ app:Section("backups", "Backups", function(stack)
     end } })
 end)
 
-app:Section("options", "Options", function(stack)
-    UI.Header(stack, "Options")
+app:Section("options", "Settings", function(stack)
+    UI.Header(stack, "Settings")
     app:Widget(stack, "takeover")
     app:Widget(stack, "where")
     app:Widget(stack, "autoselfcast")
