@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.5 (2026-12-08)
 - The window no longer jumps when you drag or resize it: it follows your mouse and stays where you put it.
 
 ## v0.6.4 (2026-12-08)
