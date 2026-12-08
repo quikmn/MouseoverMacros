@@ -66,7 +66,7 @@ local function DefaultScope() return ns.db and ns.db.where == "account" and "acc
 local function OpenRef(ref)
     Detach()
     ref = ns.Fresh(ref) or ref
-    ed.ref, ed.as = ref, ref.scope
+    ed.ref, ed.as, ed.prev = ref, ref.scope, nil
     ed.name, ed.icon, ed.body = ref.name, ref.icon or QM, ref.body or ""
     ed.picking, ed.showHistory = false, false
     Snapshot()
@@ -77,17 +77,37 @@ end
 
 local function ResetEditor(as)
     Detach()
-    ed.ref, ed.as = nil, as or DefaultScope()
+    ed.ref, ed.as, ed.prev = nil, as or DefaultScope(), nil
     ed.name, ed.icon, ed.body = "", QM, "#showtooltip\n"
     ed.picking, ed.showHistory = false, false
     if ns.editorBox then ns.editorBox:SetText(ed.body) end
     Snapshot()
 end
 
+-- A new macro remembers the macro that was open (ed.prev): Cancel (or Escape) goes back to it.
 local function OpenNew(as)
+    local prev = ed.ref or ed.prev
     ResetEditor(as)
+    ed.prev = prev
     app:Open("macros")
     app:Refresh()
+end
+
+-- The macro a new, unsaved macro was started from (still there), or nil.
+local function CancelTarget()
+    if ed.ref or not ed.prev then return nil end
+    local prev = ns.Fresh(ed.prev)
+    if not prev then ed.prev = nil end
+    return prev
+end
+ns.CancelTarget = CancelTarget
+
+-- Cancel a new macro: nothing was made, the macro that was open before is back in the editor.
+function ns.EditorCancelNew()
+    local prev = CancelTarget()
+    if not prev then return false end
+    OpenRef(prev)
+    return true
 end
 
 -- Save v ({ ref, as, name, icon, body }) now (out of combat). Returns ok, message, the saved macro.
@@ -114,7 +134,7 @@ end
 
 -- The editor now holds the saved macro: no longer "New ...", and nothing unsaved.
 local function Saved(ref)
-    if ref then ed.ref = ref; ed.name = ref.name; ed.as = ref.scope end
+    if ref then ed.ref = ref; ed.name = ref.name; ed.as = ref.scope; ed.prev = nil end
     Snapshot()
 end
 
@@ -292,14 +312,40 @@ function app:CreateWindow()
     f:SetScript("OnKeyDown", function(frame, key)
         -- In combat the game gets Escape anyway (an addon can't keep it), so asking here would also open the Game
         -- Menu: leave Escape to the game then (EverlookUI lets go of the keyboard when combat starts).
-        if key == "ESCAPE" and Dirty() and not UI.IsPopupShown() and not InCombatLockdown() then
-            frame:SetPropagateKeyboardInput(false)
-            app:Close()
-            return
+        if key == "ESCAPE" and not UI.IsPopupShown() and not InCombatLockdown() then
+            -- one step back at a time: the icon picker, a search, a new macro; then the window
+            if ns.EscapeStep() then
+                frame:SetPropagateKeyboardInput(false)
+                return
+            end
+            if Dirty() then
+                frame:SetPropagateKeyboardInput(false)
+                app:Close()
+                return
+            end
         end
         if onKey then onKey(frame, key) end
     end)
     return f
+end
+
+-- Escape in the window takes back the last thing a click started, before it closes the window: the icon picker
+-- closes, a search clears, a new macro (nothing typed yet) goes back to the macro that was open. Returns true
+-- when it did one of those.
+function ns.EscapeStep()
+    if app.hostIn then return false end
+    if app.current == "macros" then
+        if ed.picking then
+            ed.picking = false
+            app:Refresh()
+            return true
+        end
+        if ns.ClearMacroSearch and ns.ClearMacroSearch() then return true end
+        if not Dirty() and ns.EditorCancelNew() then return true end
+    elseif app.current == "builder" then
+        if ns.ClearQuickSearch and ns.ClearQuickSearch() then return true end
+    end
+    return false
 end
 
 ------------------------------------------------------------------------
@@ -606,6 +652,14 @@ local function SpellPicker(stack, o)
     end
     list:Refresh()
     function input:Clear() query = ""; self.box:SetText(""); list:Refresh() end
+    -- Escape: what was typed goes, the list of matches closes, the spell picked before stays
+    input.box:SetScript("OnEscapePressed", function(self)
+        query = ""
+        self:SetText(o.get and o.get() or "")
+        self:ClearFocus()
+        list:Refresh()
+        stack:Relayout()
+    end)
     input.list = list
     return input
 end
@@ -655,6 +709,7 @@ local function BuildEditor(stack)
     put:SetPoint("LEFT", 36, 0)
     UI.Tooltip(put, "Put on bar", "Puts the macro on your cursor: click an action bar slot to drop it there.")
     local change = UI.Button(iconRow, "Change icon", function() ed.picking = not ed.picking; stack:RefreshAll() end, 104)
+    ns.changeIcon = change
     change:SetPoint("LEFT", put, "RIGHT", 8, 0)
     local dyn = UI.Button(iconRow, "Icon from the spell", function() ed.icon = QM; stack:RefreshAll() end, 140)
     dyn:SetPoint("LEFT", change, "RIGHT", 8, 0)
@@ -662,6 +717,7 @@ local function BuildEditor(stack)
     function iconRow:Refresh()
         tex:SetTexture(ed.icon ~= QM and ed.icon or (ed.ref and MacroIcon(ed.ref)) or QM)
         put:SetUsable(ed.ref ~= nil)
+        change:SetText(ed.picking and "Close icons" or "Change icon")
     end
     iconRow.put = put
     ns.putOnBar = put
@@ -681,8 +737,14 @@ local function BuildEditor(stack)
     prev:SetPoint("LEFT", search, "RIGHT", 8, 0)
     nextB:SetPoint("LEFT", prev, "RIGHT", 4, 0)
     pageText:SetPoint("LEFT", nextB, "RIGHT", 8, 0)
-    UI.Tooltip(search, "Search icons", "A spell name from your spellbook, part of an icon's file name, or a file ID.")
+    UI.Tooltip(search, "Search icons", "A spell name from your spellbook, part of an icon's file name, or a file ID. Escape (or Close icons) closes the icons and keeps the one you have.")
     search:SetScript("OnTextChanged", function(self, user) if user then found = nil; page = 1; picker:Refresh() end end)
+    -- Escape: the icons close and the icon stays as it was
+    search:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        ed.picking = false
+        stack:RefreshAll()
+    end)
     picker.cells = {}
     for i = 1, ICON_COLS * ICON_ROWS do
         local b = CreateFrame("Button", nil, picker)
@@ -801,11 +863,11 @@ local function BuildEditor(stack)
         { label = "Save as copy", width = 120, onClick = function() if not ed.pending and ed.ref then ns.EditorSave(true) end end },
         -- one click: it goes to the bin under Backups, and Undo on the list (or /mom undo) puts it back
         { label = "Delete", width = 84, style = "danger", onClick = function()
-            if not ed.ref then return end
+            if not ed.ref then ns.EditorCancelNew() return end -- a new macro: Cancel, back to the one before
             local id = "del:" .. RefId(ed.ref)
             if pending[id] then CancelLater(id) return end
             ns.DeleteMacros({ ed.ref })
-        end, desc = "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back." },
+        end },
         search = false,
         refresh = function(row)
             local b = row.buttons
@@ -813,8 +875,9 @@ local function BuildEditor(stack)
             b[1]:SetUsable(true)
             b[2]:SetUsable(Dirty())
             b[3]:SetUsable(ed.ref ~= nil)
-            b[4]:SetText(id and pending["del:" .. id] and "Cancel" or "Delete")
-            b[4]:SetUsable(ed.ref ~= nil)
+            local back = CancelTarget()
+            b[4]:SetText((back or (id and pending["del:" .. id])) and "Cancel" or "Delete")
+            b[4]:SetUsable(ed.ref ~= nil or back ~= nil)
             -- a save waiting for combat: Save and Save as copy greyed out (their tooltip says why)
             if ed.pending then b[1]:SetAlpha(0.4); b[3]:SetAlpha(0.4) end
         end,
@@ -829,6 +892,16 @@ local function BuildEditor(stack)
         end)
         b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     end
+    -- Delete's tooltip says what the button does now (Cancel for a new macro)
+    saveRow.buttons[4]:HookScript("OnEnter", function(self)
+        local back = CancelTarget()
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self:GetText() or "Delete", 1, 1, 1)
+        GameTooltip:AddLine(back and ("Nothing is made: back to " .. Esc(back.name) .. ".")
+            or "Deletes it at once. It goes to the bin under Backups; Undo on the list (or /mom undo) puts it back.", nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    saveRow.buttons[4]:HookScript("OnLeave", function() GameTooltip:Hide() end)
     ns.saveRow = saveRow
     UI.Note(stack, function()
         local id = ed.ref and RefId(ed.ref)
@@ -836,7 +909,10 @@ local function BuildEditor(stack)
         if p then return "|cffffd27fIn combat: " .. Esc(p.line) .. " when combat ends. Cancel stops it.|r" end
         if ed.pending then return "|cffffd27fIn combat: it will be saved when combat ends.|r" end
         local s = ed.status
-        if not s then return "" end
+        if not s then
+            local back = CancelTarget()
+            return back and ("|cff8d94a3Cancel (or Esc) goes back to " .. Esc(back.name) .. ".|r") or ""
+        end
         return (s.ok and "|cff62cf88" or "|cffff6060") .. Esc(s.text) .. "|r"
     end)
 
@@ -988,6 +1064,15 @@ app:Section("macros", "Macros", function(holder, _, s)
         onChange = function(text) search = text or ""; ls:RefreshAll() end,
     })
     ns.macroSearch = searchBox.box
+    -- Escape (in the box, or in the window with nothing else to take back) clears the search: the whole list is back
+    function ns.ClearMacroSearch()
+        if search == "" and (searchBox.box:GetText() or "") == "" then return false end
+        search = ""
+        searchBox.box:SetText("")
+        ls:RefreshAll()
+        return true
+    end
+    searchBox.box:SetScript("OnEscapePressed", function(self) ns.ClearMacroSearch(); self:ClearFocus() end)
 
     -- the last delete, with Undo. Both fold away (no height, no gap) while there is nothing to say, so the list sits
     -- right under the search box.
@@ -1262,6 +1347,14 @@ app:Section("builder", "Mouseover builder", function(stack)
         onChange = function(text) quickSearch = text or ""; stack:RefreshAll() end,
     })
     ns.quickSearch = qs.box
+    function ns.ClearQuickSearch()
+        if quickSearch == "" and (qs.box:GetText() or "") == "" then return false end
+        quickSearch = ""
+        qs.box:SetText("")
+        stack:RefreshAll()
+        return true
+    end
+    qs.box:SetScript("OnEscapePressed", function(self) ns.ClearQuickSearch(); self:ClearFocus() end)
     UI.ButtonRow(stack, {
         { label = "Make my whole mouseover set", width = 230, onClick = function() ns.InstallAll() end,
             desc = "Every switched-on macro of the set for spells you know. Ours are edited in place, so your bars keep working." },

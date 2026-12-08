@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- A new macro has a Cancel button: nothing is made and the macro you had open is back. Escape does the same.
+- Escape takes back one thing at a time before it closes the window: the icon picker closes (your icon stays), a search clears, a list of spells closes.
+- "Change icon" reads "Close icons" while the icons are open.
+- Ring: an Undo button (and /mom ring undo) puts the directions back as they were before your last change: a cleared direction, a removed slice, a sub-ring made single.
+- Ring: "Set key" has a Cancel button, and it gets out of the way by itself when a fight starts.
+
 ## v0.6.1 (2026-12-08)
 - A picture at the top of the Macros page and of its page in the EverlookDB window (/edb): a caster reading a glowing spellbook.
 

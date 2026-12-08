@@ -16,14 +16,49 @@ R.Selected = function() return sel end
 ------------------------------------------------------------------------
 -- Changes
 ------------------------------------------------------------------------
+-- Undo: every change keeps the directions as they were before it (the last 20, this session), so a cleared
+-- direction, a removed slice or a sub-ring made single again comes back with one click.
+local function Copy(v)
+    if type(v) ~= "table" then return v end
+    local t = {}
+    for k, x in pairs(v) do t[k] = Copy(x) end
+    return t
+end
+local function Same(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, x in pairs(a) do if not Same(x, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+local undo, shadow = {}, nil
+-- The directions as they are now, to compare the next change against. Called before anything can change.
+function R.Remember() if not shadow and ns.db and ns.db.ring then shadow = Copy(Ring().top) end end
+function R.CanUndo() return #undo > 0 end
+
 -- After every change: rebuild (or wait for combat to end) and redraw.
 local function Changed()
+    if shadow and not Same(shadow, Ring().top) then
+        undo[#undo + 1] = shadow
+        if #undo > 20 then table.remove(undo, 1) end
+    end
+    shadow = Copy(Ring().top)
     if not R.Rebuild() then
         app:Print("|cffffb347in combat:|r the ring changes when combat ends.")
     end
     app:Refresh()
 end
 R.Changed = Changed
+
+-- Puts the directions back as they were before the last change. Returns true when there was one.
+function R.Undo()
+    local top = table.remove(undo)
+    if not top then return false end
+    Ring().top = top
+    shadow = Copy(top)
+    if not R.Rebuild() then app:Print("|cffffb347in combat:|r the ring changes when combat ends.") end
+    app:Refresh()
+    return true
+end
 
 function R.SetSlot(i, slice) Ring().top[i] = slice or false end
 
@@ -141,7 +176,14 @@ local function Capture()
     text:SetJustifyH("CENTER")
     text:SetText("Press the key or mouse button for the ring (with Shift / Ctrl / Alt if you like).\nEscape cancels.")
     c:Hide()
-    local function done(key)
+    local done
+    -- a way out to click: any other click on the screen is taken as the ring's button
+    c.cancel = UI.Button(c, "Cancel", function() done(nil) end, 110)
+    c.cancel:SetPoint("TOP", text, "BOTTOM", 0, -14)
+    -- a fight starts: the screen is given back at once (this takes every key while it is up), the key stays
+    c:RegisterEvent("PLAYER_REGEN_DISABLED")
+    c:SetScript("OnEvent", function() if c:IsShown() then done(nil) end end)
+    function done(key)
         c:Hide()
         if not key then app:Print("ring key not changed."); app:Refresh() return end
         local combo = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
@@ -320,6 +362,7 @@ app:Setting({
 })
 
 app:Section("ring", "Ring", function(stack)
+    R.Remember()
     UI.Header(stack, "Ring", "Hold the key, move the mouse toward a slice and let go. A sub-ring (blue corner) opens its own ring: "
         .. "click a slice, or press the key and let go toward it. Letting go in the middle, Escape or a right click closes it. Works in combat.")
     app:Widget(stack, "ring")
@@ -331,8 +374,9 @@ app:Section("ring", "Ring", function(stack)
             .. (R.keyPending and "\n|cffffd27fThe key changes when combat ends.|r" or "")
             .. (cap and "\n|cffffd27fPress the key or mouse button now; Escape cancels.|r" or "")
     end)
-    UI.ButtonRow(stack, {
+    R.keyRow = UI.ButtonRow(stack, {
         { label = "Set key", width = 110, style = "accent", onClick = function()
+            if InCombatLockdown and InCombatLockdown() then app:Print("in combat: set the ring key after the fight.") return end
             local c = Capture()
             if c:IsShown() then c:Hide(); app:Print("ring key not changed.") else c:Show() end
             app:Refresh()
@@ -347,7 +391,7 @@ app:Section("ring", "Ring", function(stack)
     Compass(stack)
 
     local function isSub() local x = Ring().top[sel]; return x and x.kind == "ring" or false end
-    UI.ButtonRow(stack, {
+    local dirRow = UI.ButtonRow(stack, {
         { label = "Make sub-ring", width = 150, onClick = function()
             if isSub() then R.MakeSingle(sel) else R.MakeSub(sel) end
             Changed()
@@ -356,8 +400,14 @@ app:Section("ring", "Ring", function(stack)
             R.SetSlot(sel, false)
             Changed()
         end },
-        refresh = function(row) row.buttons[1]:SetText(isSub() and "Make single slice" or "Make sub-ring") end,
+        { label = "Undo", width = 80, onClick = function() R.Undo() end,
+            desc = "Puts the directions back as they were before your last change: a cleared direction, a removed slice, a swap." },
+        refresh = function(row)
+            row.buttons[1]:SetText(isSub() and "Make single slice" or "Make sub-ring")
+            row.buttons[3]:SetUsable(R.CanUndo())
+        end,
     })
+    R.undoButton, R.dirRow = dirRow.buttons[3], dirRow
     When(stack, UI.Input(stack, {
         label = "Sub-ring name", width = 240,
         get = function() local x = Ring().top[sel]; return x and x.name or "" end,
@@ -459,12 +509,14 @@ local HELP = {
     "/mom ring add <direction> <slice> - into that direction's sub-ring (made if needed)",
     "/mom ring sub <direction> [name] - make a direction a sub-ring (or rename it)",
     "/mom ring clear <direction>   /mom ring swap <direction> <direction>   /mom ring reset",
+    "/mom ring undo - the directions as they were before the last change",
     "Directions: up, upright, right, downright, down, downleft, left, upleft (or 1-8).",
 }
 
 local function Say(ok, msg) app:Print((ok and "" or "|cffff6060") .. Esc(msg) .. (ok and "" or "|r")) end
 
 local function RingCommand(rest)
+    R.Remember()
     local verb, args = UI.Util.Trim(rest):match("^(%S*)%s*(.-)$")
     verb = (verb or ""):lower()
     if verb == "" then app:Open("ring") return end
@@ -499,6 +551,7 @@ local function RingCommand(rest)
         end
         return
     end
+    if verb == "undo" then Say(true, R.Undo() and "the ring is as it was before the last change." or "nothing to undo.") return end
     if verb == "reset" then app:HandleReset("ring") return end -- asks first, like /mom reset ring
     local dirWord, tail = args:match("^(%S*)%s*(.-)$")
     local i = R.Dir(dirWord)
@@ -529,7 +582,7 @@ local function RingCommand(rest)
 end
 R.Command = RingCommand
 
-app:Command("ring", "ring [help|on|off|key|list|set|add|sub|clear|swap|reset]", "the ring: hold a key, flick toward a slice (/mom ring help)", RingCommand)
+app:Command("ring", "ring [help|on|off|key|list|set|add|sub|clear|swap|undo|reset]", "the ring: hold a key, flick toward a slice (/mom ring help)", RingCommand)
 -- "/mom reset ring" (or "/mom ring reset"): the default slices back; your key and on/off stay. Asks first.
 app:Reset("ring", "the ring's slices (your key stays)", function()
     local key, on = Ring().key, Ring().on

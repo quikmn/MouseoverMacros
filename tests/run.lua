@@ -1457,6 +1457,150 @@ step("ring: the Ring page and /mom ring edit it (drop, sub-ring, reorder, reset)
 	ns.app:Close()
 end)
 
+step("no hostage: a new macro cancels back to the macro before (Cancel, Escape); a typed one still asks", function()
+	if ns.app:IsShown() then ns.app:Close() end
+	if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+	check(ns.CreateGame("account", "BackTo", nil, "/say back"), "made")
+	ns.Edit(named("BackTo"))
+	local w = ns.app.window
+	local cancel = ns.saveRow.buttons[4]
+	check(cancel:GetText() == "Delete" and ns.CancelTarget() == nil, "an open macro: Delete")
+	ns.EditNew()
+	check(ns.ed.ref == nil and ns.CancelTarget().name == "BackTo", "the new macro remembers where it came from")
+	check(cancel:GetText() == "Cancel" and editorSays("Cancel (or Esc) goes back to BackTo"), "Cancel and its hint show")
+	click(cancel)
+	check(ns.ed.ref and ns.ed.ref.name == "BackTo" and ns.ed.body == "/say back" and ns.app:IsShown(), "Cancel went back")
+	check(cancel:GetText() == "Delete" and named("BackTo"), "Cancel deleted nothing")
+	-- Escape: the same, and the window stays open; a second Escape closes it
+	ns.EditNew("account")
+	ns.EditNew("char") -- New twice: still back to the macro, not to the first new one
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(ns.app:IsShown() and ns.ed.ref and ns.ed.ref.name == "BackTo", "Escape went back")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(not ns.app:IsShown(), "the second Escape closes the window")
+	-- something typed: Escape asks as before (nothing is thrown away without a question)
+	ns.Edit(named("BackTo"))
+	ns.EditNew()
+	ns.ed.name, ns.ed.body = "Typed", "/say typed"
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	answer("cancel")
+	check(ns.app:IsShown() and ns.ed.ref == nil and ns.ed.name == "Typed", "a typed new macro was dropped by Escape")
+	click(cancel) -- Cancel is the button for that
+	check(ns.ed.ref and ns.ed.ref.name == "BackTo", "Cancel with text typed went back")
+	-- saved: it is a macro now, nothing to cancel
+	ns.EditNew("account")
+	ns.ed.name, ns.ed.body = "KeptNew", "/say kept"
+	check(ns.EditorSave(), "saved")
+	check(ns.CancelTarget() == nil and cancel:GetText() == "Delete", "a saved macro still offers Cancel")
+	-- the macro it came from is gone: nothing to go back to, Escape closes
+	ns.Edit(named("BackTo"))
+	ns.EditNew()
+	DeleteMacro(GetMacroIndexByName("BackTo"))
+	MOCK.Fire("UPDATE_MACROS")
+	ns.app:Refresh()
+	check(ns.CancelTarget() == nil and not ns.EditorCancelNew(), "went back to a deleted macro")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(not ns.app:IsShown(), "Escape with nothing to go back to closes")
+	DeleteMacro(GetMacroIndexByName("KeptNew"))
+	MOCK.Fire("UPDATE_MACROS")
+end)
+
+step("no hostage: Escape closes the icon picker, clears a search and closes the spell list before the window", function()
+	ns.app:Open("macros")
+	local w = ns.app.window
+	-- the icon picker: the button says how to close it; Escape closes it and keeps the icon
+	local icon = ns.ed.icon
+	click(ns.changeIcon)
+	check(ns.ed.picking and ns.picker:IsShown() and ns.changeIcon:GetText() == "Close icons", "the picker is open")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(not ns.ed.picking and not ns.picker:IsShown() and ns.app:IsShown() and ns.ed.icon == icon, "Escape closed the picker only")
+	check(ns.changeIcon:GetText() == "Change icon", "the button's label is back")
+	click(ns.changeIcon)
+	ns.picker.search:GetScript("OnEscapePressed")(ns.picker.search)
+	check(not ns.ed.picking and ns.app:IsShown() and ns.ed.icon == icon, "Escape in the icon search closed the picker")
+	click(ns.changeIcon)
+	click(ns.changeIcon)
+	check(not ns.ed.picking, "the button closes it too")
+	-- the list's search
+	local all = #shownRows()
+	searchFor("no-macro-is-called-this")
+	check(#shownRows() == 0, "the search filters")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(ns.app:IsShown() and #shownRows() == all and (ns.macroSearch:GetText() or "") == "", "Escape cleared the search")
+	searchFor("no-macro-is-called-this")
+	ns.macroSearch:GetScript("OnEscapePressed")(ns.macroSearch)
+	check(#shownRows() == all and (ns.macroSearch:GetText() or "") == "", "Escape in the box cleared the search")
+	-- the spell list under Insert spell
+	local body = ns.ed.body
+	typeInto(ns.insertSpell.box, "Smi")
+	check(ns.insertSpell.list:IsShown(), "the spell list is open")
+	ns.insertSpell.box:GetScript("OnEscapePressed")(ns.insertSpell.box)
+	check(not ns.insertSpell.list:IsShown() and (ns.insertSpell.box:GetText() or "") == "" and ns.ed.body == body, "Escape closed the spell list")
+	-- the builder: a picked spell stays, what was typed over it goes; the quick picks' search clears
+	ns.app:ShowSection("builder")
+	ns.bd.friend = "Smite"
+	ns.app:Refresh()
+	typeInto(ns.builderFriend.box, "Ren")
+	check(ns.builderFriend.list:IsShown(), "the builder's spell list is open")
+	ns.builderFriend.box:GetScript("OnEscapePressed")(ns.builderFriend.box)
+	check(not ns.builderFriend.list:IsShown() and ns.builderFriend.box:GetText() == "Smite" and ns.bd.friend == "Smite", "Escape kept the spell")
+	ns.bd.friend = nil
+	local quick = #shownRows(ns.quickList)
+	quickFor("nothing-ready-made")
+	check(#shownRows(ns.quickList) == 0, "the quick search filters")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	check(ns.app:IsShown() and #shownRows(ns.quickList) == quick, "Escape cleared the quick search")
+	w:GetScript("OnKeyDown")(w, "ESCAPE")
+	if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+	check(not ns.app:IsShown(), "then Escape closes the window")
+end)
+
+step("no hostage: the ring's Set key has a Cancel and lets go when a fight starts; ring changes undo", function()
+	ns.app:Open("ring")
+	local key = ns.db.ring.key
+	local set = Ring.keyRow.buttons[1]
+	click(set)
+	local c = Ring.capture
+	check(c and c:IsShown() and c.cancel, "waiting for a key, with a Cancel button")
+	click(c.cancel)
+	check(not c:IsShown() and ns.db.ring.key == key, "Cancel changed the key")
+	click(set)
+	c:GetScript("OnKeyDown")(c, "ESCAPE")
+	check(not c:IsShown() and ns.db.ring.key == key, "Escape changed the key")
+	-- a fight starts while it waits: it goes away, the key stays
+	click(set)
+	MOCK.combat = true
+	MOCK.Fire("PLAYER_REGEN_DISABLED")
+	check(not c:IsShown() and ns.db.ring.key == key, "still taking keys in combat")
+	click(set)
+	check(not c:IsShown(), "Set key in combat took the keyboard")
+	MOCK.combat = false
+	MOCK.Fire("PLAYER_REGEN_ENABLED")
+	-- undo: clearing a direction, making a sub-ring single, the default ring
+	local undo = Ring.undoButton
+	local c7 = #ns.db.ring.top[7].items
+	check(c7 > 1, "Left is a sub-ring with slices")
+	Ring.compass.tiles[7]:GetScript("OnClick")(Ring.compass.tiles[7])
+	click(Ring.dirRow.buttons[1]) -- Make single slice
+	check(ns.db.ring.top[7].kind ~= "ring" and undo:IsEnabled() ~= false, "made single")
+	click(undo)
+	check(ns.db.ring.top[7].kind == "ring" and #ns.db.ring.top[7].items == c7, "Undo did not bring the sub-ring back")
+	Ring.SetSlot(3, false)
+	Ring.Changed()
+	Ring.RemoveItem(7, 1)
+	Ring.Changed()
+	check(ns.db.ring.top[3] == false and #ns.db.ring.top[7].items == c7 - 1, "two changes")
+	click(undo)
+	check(#ns.db.ring.top[7].items == c7 and ns.db.ring.top[3] == false, "Undo took back more than the last change")
+	SlashCmdList.MOUSEOVERMACROS("ring undo")
+	check(ns.db.ring.top[3] and ns.db.ring.top[3].name == "Consumables", "/mom ring undo")
+	while Ring.CanUndo() do Ring.Undo() end
+	MOCK.log = {}
+	SlashCmdList.MOUSEOVERMACROS("ring undo")
+	check(logHas("nothing to undo"), "nothing left to undo says so")
+	ns.app:Close()
+end)
+
 step("never touches other windows (UIPanelWindows, Show/HideUIPanel, UISpecialFrames, closing windows)", function()
 	for _, file in ipairs({ "RingData.lua", "Ring.lua", "RingPage.lua", "Window.lua", "Manager.lua", "MouseoverMacros.lua", "BarEdit.lua" }) do
 		local src = assert(io.open(ROOT .. "/" .. file)):read("*a")
