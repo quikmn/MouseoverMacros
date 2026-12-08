@@ -1697,6 +1697,41 @@ step("from a macro on the bars to the editor: tooltip line, /mom edit while hove
 	MOCK.actions, MOCK.focus = {}, nil
 end)
 
+step("EverlookDB home page: macro counts, a row per page, New macro", function()
+	local function eq(x, y, what) check(x == y, (what or "value") .. ": expected " .. tostring(y) .. ", got " .. tostring(x)) end
+	local UI = LibStub("EverlookUI-1")
+	local page = UI.homePages.MouseoverMacros
+	check(page, "registered")
+	eq(UI.HomePageOf("MouseoverMacros").title, "Macros", "title from the family")
+	local labels = {}
+	for _, r in ipairs(page.rows) do labels[#labels + 1] = r.label end
+	eq(table.concat(labels, ","), "Macros,Mouseover builder,Ring,Backups,Settings", "rows")
+	local a, _, c = ns.Counts()
+	eq(page.status(), ("%d account and %d character macro%s"):format(a, c, c == 1 and "" or "s"))
+	check(page.rows[1].value():find("free slots", 1, true), "free slots")
+	check(page.rows[3].value() == "on" or page.rows[3].value() == "off", "ring on or off")
+	eq(page.primary.label, "New macro")
+	-- leave the editor without changes first, so nothing asks
+	local function close()
+		if ns.app:IsShown() then ns.app:Close() end
+		if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+	end
+	close()
+	local pages = { "macros", "builder", "ring", "backups", "options" }
+	for i, id in ipairs(pages) do
+		page.rows[i].onClick()
+		if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+		check(ns.app:IsShown() and ns.app.current == id, page.rows[i].label .. " opens " .. id .. ", got " .. tostring(ns.app.current))
+		close()
+	end
+	page.settings(); eq(ns.app.current, "options"); close()
+	-- the gold button: the editor on a new macro (it changes nothing until you save)
+	page.primary.onClick()
+	if ns.unsavedDialog and ns.unsavedDialog:IsShown() then answer("discard") end
+	check(ns.app:IsShown() and ns.app.current == "macros" and ns.ed.ref == nil, "the editor on a new macro")
+	close()
+end)
+
 step("the player's macros were never changed", function()
 	check(find("fort").body == PLAYER_FORT and find("Mount2").body == "/cast Riding Turtle", "changed") -- Mount2: renamed by the player in the editor
 	check(find("smite").body == "#showtooltip Smite\n/cast Smite", "smite changed")

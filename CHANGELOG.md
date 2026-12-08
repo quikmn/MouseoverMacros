@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Has its own page in the EverlookDB window (/edb): your macros, the mouseover builder, the ring, backups and a new macro, each one click away.
+
 ## v0.4.12 (2026-12-08)
 
 - The options page is now called Settings, like in every EverlookDB addon, and the sidebar says "Your macros".

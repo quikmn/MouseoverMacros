@@ -1497,3 +1497,44 @@ local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(_, _, name) if name == "Blizzard_MacroUI" then OnMacroUI() end end)
 OnMacroUI()
+
+-- The page in the EverlookDB window (/edb): a click to each page of this window and a new macro. Nothing here
+-- changes a macro or touches the ring's secure frame; the rows only open this window.
+local function MacroCounts()
+    local ok, a, maxA, c, maxC = pcall(ns.Counts)
+    if ok then return a, maxA, c, maxC end
+end
+
+if UI.RegisterHomePage then
+    ns.home = UI.RegisterHomePage({
+        addon = "MouseoverMacros",
+        status = function()
+            local a, _, c = MacroCounts()
+            if not a then return nil end
+            return ("%d account and %d character macro%s"):format(a, c, c == 1 and "" or "s")
+        end,
+        rows = {
+            { label = "Macros", icon = "list", desc = "Every macro, with the editor beside the list.",
+                value = function()
+                    local a, maxA, c, maxC = MacroCounts()
+                    if a then return ("%d free slots"):format((maxA - a) + (maxC - c)) end
+                end,
+                onClick = function() app:Open("macros") end },
+            { label = "Mouseover builder", icon = "mouse", desc = "A mouseover macro for your spells in a few clicks.",
+                onClick = function() app:Open("builder") end },
+            { label = "Ring", icon = "grid", desc = "The ring menu on a held key: what's on it and the key.",
+                value = function()
+                    local ring = ns.db and ns.db.ring
+                    if ring then return ring.on and "on" or "off" end
+                end,
+                onClick = function() app:Open("ring") end },
+            { label = "Backups", icon = "download", desc = "Deleted macros to restore, export and import.",
+                onClick = function() app:Open("backups") end },
+            { label = "Settings", icon = "sliders", desc = "What /macro opens, where new macros go and more.",
+                onClick = function() app:Open("options") end },
+        },
+        primary = { label = "New macro", onClick = function() ns.EditNew() end },
+        open = function() app:Open("macros") end,
+        settings = function() app:Open("options") end,
+    })
+end
