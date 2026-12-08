@@ -51,7 +51,7 @@
 -- The home (EverlookUI 19, 20): UI.Family lists every EverlookDB addon, UI.AddonState says which are installed, and
 -- UI.RegisterHomePage hands an addon's page (status line, one-click rows, one gold button) to the /edb window.
 local LIB_ADDON = ... -- the folder of the addon whose copy this is (its Media\ sits next to this file)
-local MAJOR, MINOR = "EverlookUI-1", 20
+local MAJOR, MINOR = "EverlookUI-1", 21
 local UI = LibStub:NewLibrary(MAJOR, MINOR)
 if not UI then return end
 UI.version = MINOR
@@ -4348,6 +4348,8 @@ end
 function App:Open(id)
 	if not self.window then self:CreateWindow() end
 	self.window:Show()
+	-- in front of whatever else is open (the /edb home opens addon windows over itself)
+	if self.window.Raise then self.window:Raise() end
 	self:ShowSection(id or self.current or self.order[1])
 end
 
