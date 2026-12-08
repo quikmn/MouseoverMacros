@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New macro (and every button on the EverlookDB home) now opens the Macros window in front, instead of behind the EverlookDB window.
+
 ## v0.5.0 (2026-12-08)
 
 - Has its own page in the EverlookDB window (/edb): your macros, the mouseover builder, the ring, backups and a new macro, each one click away.
